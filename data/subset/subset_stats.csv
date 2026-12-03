@@ -1,0 +1,4 @@
+split,n_images,n_instances,n_medium,n_large,n_categories,mean_area,median_area
+dev,50,113,49,64,52,26291.8,11692.7
+test,350,828,415,413,77,23714.7,9060.6
+total,400,941,464,477,77,24024.2,9471.8

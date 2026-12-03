@@ -1,0 +1,78 @@
+category,dev,test,total
+person,33,234,267
+car,3,39,42
+chair,0,26,26
+dining table,2,21,23
+cup,3,17,20
+tv,4,16,20
+couch,1,16,17
+toilet,1,16,17
+bed,3,14,17
+truck,2,14,16
+bus,1,15,16
+elephant,0,15,15
+book,1,14,15
+cat,1,13,14
+train,1,13,14
+banana,0,14,14
+bench,1,12,13
+dog,1,11,12
+clock,3,9,12
+bottle,1,10,11
+motorcycle,1,10,11
+tennis racket,2,9,11
+bicycle,3,8,11
+horse,2,9,11
+donut,1,9,10
+sink,3,7,10
+cow,0,10,10
+sheep,0,10,10
+carrot,1,9,10
+boat,2,8,10
+broccoli,2,8,10
+laptop,2,7,9
+potted plant,1,8,9
+suitcase,0,8,8
+keyboard,1,7,8
+zebra,0,8,8
+handbag,1,7,8
+cell phone,0,8,8
+giraffe,0,7,7
+bird,1,6,7
+surfboard,2,5,7
+cake,1,6,7
+parking meter,1,5,6
+fire hydrant,1,5,6
+teddy bear,1,5,6
+kite,2,4,6
+skateboard,0,6,6
+snowboard,0,5,5
+mouse,1,4,5
+wine glass,1,4,5
+vase,4,1,5
+traffic light,0,5,5
+bear,2,3,5
+tie,1,4,5
+knife,0,5,5
+bowl,0,4,4
+umbrella,1,3,4
+apple,0,4,4
+airplane,1,3,4
+orange,0,4,4
+skis,0,4,4
+sandwich,1,3,4
+remote,0,4,4
+refrigerator,0,4,4
+frisbee,1,2,3
+baseball glove,1,2,3
+oven,1,2,3
+backpack,0,3,3
+baseball bat,1,2,3
+microwave,1,2,3
+spoon,2,1,3
+scissors,0,3,3
+hot dog,0,3,3
+pizza,1,1,2
+fork,0,2,2
+stop sign,0,2,2
+toothbrush,0,1,1

@@ -1,0 +1,48 @@
+# ------------------------------------------------------------------
+# annotool -- Phase 1 configuration. All relative paths are resolved
+# against the phase folder root (the folder containing this configs/ dir).
+# ------------------------------------------------------------------
+seed: 42
+
+paths:
+  coco_ann: data/coco/annotations/instances_val2017.json
+  image_dir: data/coco/val2017_subset
+  subset_dir: data/subset
+  checkpoints: checkpoints
+  outputs: outputs
+
+coco:
+  annotations_url: http://images.cocodataset.org/annotations/annotations_trainval2017.zip
+  annotations_member: annotations/instances_val2017.json
+
+subset:
+  n_images: 400
+  n_dev: 50                     # first 50 drawn images -> dev, remaining 350 -> test
+  min_area: 1024                # 32x32 px: COCO "medium" + "large" objects only
+  max_instances_per_image: 3
+  exclude_crowd: true
+
+model:
+  name: sam2.1_hiera_tiny       # key into `checkpoints` below
+  device: cpu
+  num_threads: 0                # 0 = use all logical cores
+
+checkpoints:
+  sam2.1_hiera_tiny:
+    config: configs/sam2.1/sam2.1_hiera_t.yaml     # resolved inside the installed sam2 package
+    file: sam2.1_hiera_tiny.pt
+    url: https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_tiny.pt
+  sam2.1_hiera_small:           # only needed for the Phase 3 ablation
+    config: configs/sam2.1/sam2.1_hiera_s.yaml
+    file: sam2.1_hiera_small.pt
+    url: https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_small.pt
+
+demo:
+  split: dev
+  n_images: 20
+  panel_max_width: 480          # width of each panel in the saved overlay strips
+
+tool:
+  window_max: [1600, 900]       # display fit; prompts are mapped back to original pixels
+  overlay_alpha: 0.45
+  drag_threshold_px: 5          # drags shorter than this count as a click

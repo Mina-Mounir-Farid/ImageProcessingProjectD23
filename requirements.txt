@@ -1,0 +1,35 @@
+# ------------------------------------------------------------------
+# Phase 1 (Milestone 1) Python dependencies -- Python 3.11, CPU only.
+# Install order (see README section 2):
+#   1) torch/torchvision from the PyTorch CPU index (README step 2.4)
+#   2) SAM2_BUILD_CUDA=0, then:
+#      python -m pip install --no-build-isolation -r requirements.txt
+# After the first verified install, run `python -m pip freeze > requirements.lock.txt`
+# and replace "@main" below by the exact sam2 commit hash shown in the lock file.
+# ------------------------------------------------------------------
+
+# Deep-learning runtime (CPU build; already installed in step 2.4, pinned here for record)
+torch==2.5.1
+torchvision==0.20.1
+
+# Official SAM 2 (Meta) -- frozen pretrained image predictor
+SAM-2 @ git+https://github.com/facebookresearch/sam2.git@2b90b9f5ceec907a1c18123530e92e794ad901a4
+hydra-core==1.3.2          # sam2 config system
+iopath==0.1.10             # sam2 checkpoint I/O
+
+# Numerics / data
+numpy==1.26.4
+scipy==1.13.1
+pandas==2.2.3
+pycocotools==2.0.8         # COCO API, mask <-> RLE
+pyyaml==6.0.2
+
+# Imaging / visualisation (GUI build of OpenCV, NOT opencv-python-headless)
+opencv-python==4.10.0.84
+pillow==10.4.0
+matplotlib==3.9.2
+
+# Downloads / utilities / tests
+requests==2.32.3
+tqdm==4.66.5
+pytest==8.3.3
