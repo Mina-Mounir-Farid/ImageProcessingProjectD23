@@ -40,7 +40,7 @@
 \title{\LARGE Progress Report \\[4pt]
 \large Prompt-Driven Interactive Segmentation as a Dataset-Annotation Tool}
 \author{
-  Mina Mounir Farid Gendi \\ {\small 2501253 --- Student A (Data \& Baseline)} \and
+  Mina Mounir Fari Gendi \\ {\small 2501253 --- Student A (Data \& Baseline)} \and
   Mohamed Emad ElDein Mahmoud Mohamed Hendy \\ {\small 2400045 --- Student B (Model/Algorithm)} \and
   Ahmed Ayman Ahmed Ali Mohamed \\ {\small 2400005 --- Student C (Evaluation \& Integration)}
 }
@@ -101,9 +101,9 @@ The scope is unchanged since M1.
 % =========================================================================================
 \section{Implementation Status}
 \label{sec:status}
-Everything described here is in the team repository (tag \texttt{v2-m2}, folder
-\texttt{phase2/}) and runs on a CPU-only laptop. Nothing is trained: SAM~2.1 Hiera-Tiny is
-used as the frozen checkpoint released by Meta.
+Everything described here is in the team repository at the repository root and runs on a
+CPU-only laptop. Nothing is trained: SAM~2.1 Hiera-Tiny is used as the frozen checkpoint
+released by Meta.
 
 \paragraph{Architecture as implemented.}
 \begin{itemize}[leftmargin=*,noitemsep]
@@ -287,7 +287,9 @@ the bottom row of Figure~\ref{fig:qual}.
 
 \paragraph{Timing pilot.} The pilot follows a counterbalanced schedule:
 \begin{itemize}[noitemsep]
-  \item each annotator first practised both modes on dev objects (not analysed);
+  \item the committed logs contain both practice modes for A1; practice logs for A2 and A3
+        are absent from this snapshot, so confirm those sessions before claiming that every
+        annotator practised both modes;
   \item each annotator then labelled one 15-object test set manually and the other with the
         tool, with set and order alternated across annotators;
   \item no annotator saw an object twice.

@@ -12,8 +12,9 @@ data/coco/
 checkpoints/
 *.part
 
-# Generated overlays (CSV/JSON summaries ARE committed)
+# Generated overlays / qualitative crops (CSV/JSON summaries, tables, figures ARE committed)
 outputs/**/overlays/
+outputs/**/_cache/
 
 # LaTeX build artefacts
 report/*.aux

@@ -80,6 +80,7 @@ def main() -> None:
         "subset files": path_of(cfg, "subset_dir") / "instances_subset.json",
         "image folder": path_of(cfg, "image_dir"),
         "checkpoint": path_of(cfg, "checkpoints") / cfg["checkpoints"][cfg["model"]["name"]]["file"],
+        "timing task file": path_of(cfg, "subset_dir") / "timing_tasks.json",
     }
     print("Data / model:")
     for label, p in checks.items():

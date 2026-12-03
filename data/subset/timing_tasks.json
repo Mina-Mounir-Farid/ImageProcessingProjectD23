@@ -1,0 +1,461 @@
+{
+ "seed": 42,
+ "names": [
+  "S1",
+  "S2"
+ ],
+ "excluded_images": [],
+ "sets": {
+  "practice": [
+   {
+    "image_id": 52507,
+    "ann_id": 492472,
+    "category_id": 1,
+    "category": "person",
+    "area": 4477.434049999998,
+    "target_xy": [
+     157,
+     245
+    ]
+   },
+   {
+    "image_id": 289741,
+    "ann_id": 218511,
+    "category_id": 1,
+    "category": "person",
+    "area": 1757.8005500000004,
+    "target_xy": [
+     48,
+     445
+    ]
+   },
+   {
+    "image_id": 220310,
+    "ann_id": 1161337,
+    "category_id": 88,
+    "category": "teddy bear",
+    "area": 44654.766149999996,
+    "target_xy": [
+     180,
+     135
+    ]
+   },
+   {
+    "image_id": 570688,
+    "ann_id": 626348,
+    "category_id": 38,
+    "category": "kite",
+    "area": 2549.1593000000016,
+    "target_xy": [
+     340,
+     238
+    ]
+   },
+   {
+    "image_id": 508370,
+    "ann_id": 1204446,
+    "category_id": 1,
+    "category": "person",
+    "area": 11791.905900000002,
+    "target_xy": [
+     241,
+     266
+    ]
+   }
+  ],
+  "S1": [
+   {
+    "image_id": 92091,
+    "ann_id": 2225086,
+    "category_id": 63,
+    "category": "couch",
+    "area": 19834.625,
+    "target_xy": [
+     50,
+     427
+    ]
+   },
+   {
+    "image_id": 377000,
+    "ann_id": 50882,
+    "category_id": 17,
+    "category": "cat",
+    "area": 109530.53144999998,
+    "target_xy": [
+     121,
+     196
+    ]
+   },
+   {
+    "image_id": 377393,
+    "ann_id": 284723,
+    "category_id": 28,
+    "category": "umbrella",
+    "area": 4244.15255,
+    "target_xy": [
+     192,
+     269
+    ]
+   },
+   {
+    "image_id": 334977,
+    "ann_id": 1976498,
+    "category_id": 77,
+    "category": "cell phone",
+    "area": 40245.822199999995,
+    "target_xy": [
+     404,
+     92
+    ]
+   },
+   {
+    "image_id": 219578,
+    "ann_id": 97882,
+    "category_id": 63,
+    "category": "couch",
+    "area": 40567.63785,
+    "target_xy": [
+     63,
+     359
+    ]
+   },
+   {
+    "image_id": 132587,
+    "ann_id": 90247,
+    "category_id": 44,
+    "category": "bottle",
+    "area": 2051.2585500000005,
+    "target_xy": [
+     303,
+     245
+    ]
+   },
+   {
+    "image_id": 115898,
+    "ann_id": 472619,
+    "category_id": 1,
+    "category": "person",
+    "area": 24934.94745000001,
+    "target_xy": [
+     405,
+     115
+    ]
+   },
+   {
+    "image_id": 468965,
+    "ann_id": 540935,
+    "category_id": 1,
+    "category": "person",
+    "area": 1698.6998,
+    "target_xy": [
+     89,
+     224
+    ]
+   },
+   {
+    "image_id": 351589,
+    "ann_id": 1609229,
+    "category_id": 64,
+    "category": "potted plant",
+    "area": 19122.7712,
+    "target_xy": [
+     350,
+     181
+    ]
+   },
+   {
+    "image_id": 455352,
+    "ann_id": 338013,
+    "category_id": 85,
+    "category": "clock",
+    "area": 7186.092499999999,
+    "target_xy": [
+     351,
+     465
+    ]
+   },
+   {
+    "image_id": 23359,
+    "ann_id": 554422,
+    "category_id": 1,
+    "category": "person",
+    "area": 9191.459149999997,
+    "target_xy": [
+     318,
+     186
+    ]
+   },
+   {
+    "image_id": 129062,
+    "ann_id": 567373,
+    "category_id": 1,
+    "category": "person",
+    "area": 6450.9743,
+    "target_xy": [
+     594,
+     402
+    ]
+   },
+   {
+    "image_id": 79229,
+    "ann_id": 217097,
+    "category_id": 1,
+    "category": "person",
+    "area": 4109.598399999999,
+    "target_xy": [
+     353,
+     172
+    ]
+   },
+   {
+    "image_id": 52591,
+    "ann_id": 428121,
+    "category_id": 1,
+    "category": "person",
+    "area": 51108.1493,
+    "target_xy": [
+     173,
+     346
+    ]
+   },
+   {
+    "image_id": 389197,
+    "ann_id": 441775,
+    "category_id": 1,
+    "category": "person",
+    "area": 1248.5525499999997,
+    "target_xy": [
+     551,
+     23
+    ]
+   }
+  ],
+  "S2": [
+   {
+    "image_id": 166664,
+    "ann_id": 582118,
+    "category_id": 22,
+    "category": "elephant",
+    "area": 27033.410149999996,
+    "target_xy": [
+     454,
+     128
+    ]
+   },
+   {
+    "image_id": 139077,
+    "ann_id": 189022,
+    "category_id": 1,
+    "category": "person",
+    "area": 8669.3347,
+    "target_xy": [
+     160,
+     204
+    ]
+   },
+   {
+    "image_id": 301421,
+    "ann_id": 2195146,
+    "category_id": 74,
+    "category": "mouse",
+    "area": 1533.9843000000003,
+    "target_xy": [
+     364,
+     312
+    ]
+   },
+   {
+    "image_id": 274219,
+    "ann_id": 430890,
+    "category_id": 1,
+    "category": "person",
+    "area": 202379.03894999996,
+    "target_xy": [
+     192,
+     449
+    ]
+   },
+   {
+    "image_id": 290833,
+    "ann_id": 588335,
+    "category_id": 24,
+    "category": "zebra",
+    "area": 61332.99029999999,
+    "target_xy": [
+     355,
+     127
+    ]
+   },
+   {
+    "image_id": 394611,
+    "ann_id": 595122,
+    "category_id": 25,
+    "category": "giraffe",
+    "area": 3225.5459499999984,
+    "target_xy": [
+     413,
+     239
+    ]
+   },
+   {
+    "image_id": 96427,
+    "ann_id": 530441,
+    "category_id": 1,
+    "category": "person",
+    "area": 14605.9811,
+    "target_xy": [
+     31,
+     246
+    ]
+   },
+   {
+    "image_id": 523782,
+    "ann_id": 1796027,
+    "category_id": 8,
+    "category": "truck",
+    "area": 62681.76555,
+    "target_xy": [
+     382,
+     92
+    ]
+   },
+   {
+    "image_id": 259640,
+    "ann_id": 1235335,
+    "category_id": 1,
+    "category": "person",
+    "area": 1153.8712000000003,
+    "target_xy": [
+     606,
+     245
+    ]
+   },
+   {
+    "image_id": 470952,
+    "ann_id": 522424,
+    "category_id": 1,
+    "category": "person",
+    "area": 5708.910449999998,
+    "target_xy": [
+     385,
+     146
+    ]
+   },
+   {
+    "image_id": 124798,
+    "ann_id": 364669,
+    "category_id": 3,
+    "category": "car",
+    "area": 1128.2562499999997,
+    "target_xy": [
+     563,
+     326
+    ]
+   },
+   {
+    "image_id": 122745,
+    "ann_id": 271021,
+    "category_id": 13,
+    "category": "stop sign",
+    "area": 15461.419750000003,
+    "target_xy": [
+     286,
+     179
+    ]
+   },
+   {
+    "image_id": 247917,
+    "ann_id": 550324,
+    "category_id": 1,
+    "category": "person",
+    "area": 21397.368050000005,
+    "target_xy": [
+     295,
+     430
+    ]
+   },
+   {
+    "image_id": 547854,
+    "ann_id": 1622635,
+    "category_id": 67,
+    "category": "dining table",
+    "area": 12096.321049999997,
+    "target_xy": [
+     592,
+     457
+    ]
+   },
+   {
+    "image_id": 489764,
+    "ann_id": 2121810,
+    "category_id": 62,
+    "category": "chair",
+    "area": 4051.037149999999,
+    "target_xy": [
+     56,
+     275
+    ]
+   }
+  ]
+ },
+ "schedule": {
+  "A1": [
+   [
+    "practice",
+    "polygon"
+   ],
+   [
+    "practice",
+    "sam"
+   ],
+   [
+    "S1",
+    "polygon"
+   ],
+   [
+    "S2",
+    "sam"
+   ]
+  ],
+  "A2": [
+   [
+    "practice",
+    "polygon"
+   ],
+   [
+    "practice",
+    "sam"
+   ],
+   [
+    "S1",
+    "sam"
+   ],
+   [
+    "S2",
+    "polygon"
+   ]
+  ],
+  "A3": [
+   [
+    "practice",
+    "polygon"
+   ],
+   [
+    "practice",
+    "sam"
+   ],
+   [
+    "S2",
+    "polygon"
+   ],
+   [
+    "S1",
+    "sam"
+   ]
+  ]
+ },
+ "modes": {
+  "polygon": "manual polygon (baseline)",
+  "sam": "SAM 2 tool"
+ }
+}

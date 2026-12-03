@@ -5,7 +5,7 @@
 # It does the post-session steps in one go:
 #   timing_analysis -> make_figures -> report_numbers -> compile the PDF.
 #
-# Usage (from the phase2 folder, no need to activate the venv):
+# Usage (from the repository root, no need to activate the venv):
 #   powershell -ExecutionPolicy Bypass -File scripts\finish_m2.ps1
 #
 $ErrorActionPreference = "Stop"
@@ -13,8 +13,16 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 
 # --- locate the venv python -------------------------------------------------
 $py = Join-Path (Get-Location) ".venv\Scripts\python.exe"
+if (-not (Test-Path $py) -and $env:VIRTUAL_ENV) {
+    $activeVenvPy = Join-Path $env:VIRTUAL_ENV "Scripts\python.exe"
+    if (Test-Path $activeVenvPy) { $py = $activeVenvPy }
+}
 if (-not (Test-Path $py)) {
-    throw "venv not found at $py. Create it first (README section 2) or activate your environment."
+    $activePython = Get-Command python.exe -ErrorAction SilentlyContinue
+    if ($activePython) { $py = $activePython.Source }
+}
+if (-not (Test-Path $py)) {
+    throw "Python environment not found. Create the repository venv (README section 2) or activate a working environment."
 }
 
 # --- locate pdflatex / bibtex (MiKTeX) --------------------------------------
@@ -33,6 +41,9 @@ function Invoke-Step([string]$Name, [scriptblock]$Cmd) {
     & $Cmd
     if ($LASTEXITCODE -ne 0) { throw "Step failed: $Name (exit code $LASTEXITCODE)" }
 }
+
+# Fail early if the selected interpreter cannot run the repository environment.
+Invoke-Step "Check environment" { & $py scripts/check_env.py }
 
 # --- 1. timing analysis (needs the session logs) ----------------------------
 $sessions = Get-ChildItem "outputs/sessions/*.jsonl" -ErrorAction SilentlyContinue
