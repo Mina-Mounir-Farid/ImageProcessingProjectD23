@@ -1,0 +1,290 @@
+\documentclass[11pt]{article}
+
+% ============================================================
+% Milestone 1 -- Project Proposal & Literature Review Template
+% DIP Team Project
+% ============================================================
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black, urlcolor=blue!50!black}
+\usepackage{enumitem}
+\usepackage{xcolor}
+
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+
+\title{\LARGE Project Proposal \& Literature Review \\[4pt]
+\large Prompt-Driven Interactive Segmentation as a Dataset-Annotation Tool}
+\author{
+  Mina Mounir Farid Gendi \\ {\small 2501253 --- Student A (Data \& Baseline)} \and
+  Mohamed Emad ElDein Mahmoud Mohamed Hendy \\ {\small 2400045 --- Student B (Model/Algorithm)} \and
+  Ahmed Ayman Ahmed Ali Mohamed \\ {\small 2400005 --- Student C (Evaluation \& Integration)}
+}
+\date{Milestone 1 --- 2 November 2026 \\{} CSE 681 --- Digital Image Processing \& Video Processing \\{}
+Team D23 --- Group 1 $\cdot$ Catalogue Project 23 $\cdot$ Compute tier: CPU-OK}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Building a segmentation dataset is expensive mainly because of the manual labour of
+drawing accurate object masks by hand. This project builds a small, prompt-driven
+interactive annotation tool on top of the frozen SAM~2 foundation model
+\citep{ravi2024sam2}: an annotator supplies a few simple prompts (a click or a bounding
+box) and the model returns a pixel-level mask, which the annotator can quickly accept or
+correct. We will test the tool on a fixed 400-image subset of COCO val2017
+\citep{lin2014coco}, score the predicted masks against the COCO ground-truth masks using
+Intersection-over-Union (IoU) and Number-of-Clicks (NoC) under an automated,
+simulated-click protocol, compare them against the classical GrabCut algorithm
+\citep{rother2004grabcut}, and measure how much human annotation time is saved compared
+with manual polygon labelling. The pipeline is inference-only and runs on a laptop-class
+CPU; the deliverable is a reproducible tool together with a fair, documented comparison
+of annotation speed and mask quality against manual and classical baselines.
+\end{abstract}
+
+\section{Problem Statement \& Motivation}
+\label{sec:motivation}
+Segmentation is one of the central topics of this course: separating an image into
+meaningful regions builds directly on the
+thresholding, region-growing, graph-based, and morphological operations covered in the
+region-based image-processing weeks. In practice, the biggest bottleneck in applying
+segmentation at scale is not the algorithm but the data: supervised segmentation models
+need large sets of images with pixel-accurate masks, and producing those masks by hand
+(clicking out a polygon vertex by vertex) is slow, tedious, and error-prone ---
+\citet{lin2014coco} report roughly 22 worker-hours per 1{,}000 instance segmentations,
+i.e.\ about 79\,s per object, a cost echoed by later large-scale annotation studies
+\citep{benenson2019large}. Classical interactive methods such as GrabCut
+\citep{rother2004grabcut} reduce this effort but struggle on cluttered scenes and
+low-contrast boundaries. Recent promptable foundation models such as SAM~2
+\citep{ravi2024sam2} can turn a single click or box into a high-quality mask in one
+forward pass, which suggests a practical way to cut annotation cost dramatically. Our
+project asks a concrete, measurable question: \emph{if we wrap SAM~2 in a minimal
+interactive tool, how much annotation time do we actually save, and how good are the
+resulting masks compared with hand-drawn ground truth?} This connects the course's
+segmentation material to a real, reproducible dataset-annotation workflow.
+
+\section{Related Work}
+\label{sec:related}
+
+\begin{table}[h]
+\centering
+\caption{Key references.}
+\label{tab:refs}
+\begin{tabular}{@{}p{0.30\linewidth}p{0.12\linewidth}p{0.45\linewidth}@{}}
+\toprule
+\textbf{Reference} & \textbf{Year} & \textbf{Relevance to this project} \\
+\midrule
+SAM 2 \citep{ravi2024sam2} & 2024 & Promptable segmentation backbone used frozen; defines the click/box prompt interface at the core of our tool. \\
+SAM \citep{kirillov2023segment} & 2023 & Establishes promptable segmentation and the ambiguity-aware multimask output we use for refinement. \\
+HQ-SAM \citep{ke2023hqsam} & 2023 & Shows where SAM masks are imprecise on fine boundaries; informs our boundary-quality evaluation and stretch goal. \\
+EfficientSAM \citep{xiong2024efficientsam} & 2024 & Lightweight SAM variant for low compute; motivates our checkpoint-size (accuracy vs.\ CPU latency) ablation. \\
+RITM \citep{sofiiuk2022ritm} & 2022 & Click-based interactive segmentation; source of the simulated-click / NoC evaluation protocol we adopt. \\
+Benenson et al.\ \citep{benenson2019large} & 2019 & Large-scale study with real human annotators; informs our timing protocol and the simulated-vs-real click gap. \\
+GrabCut \citep{rother2004grabcut} & 2004 & Classical graph-cut segmentation from a box; our reproducible, course-aligned algorithmic baseline. \\
+COCO \citep{lin2014coco} & 2014 & Images, ground-truth instance masks, mask-IoU convention, and the $\sim$79\,s/instance manual-annotation anchor. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two Segment Anything papers \citep{kirillov2023segment,ravi2024sam2} are the
+foundation of our tool: they show that a single frozen model can turn sparse prompts
+(points, boxes) into high-quality masks across many object categories, which is exactly
+the capability a fast annotation tool needs. \citet{xiong2024efficientsam} show that
+much smaller encoders retain most of SAM's quality, which matters for a CPU-only tool
+and motivates comparing the SAM~2 Hiera-Tiny and Hiera-Small checkpoints. HQ-SAM
+\citep{ke2023hqsam} documents where SAM-style masks tend to be weakest --- thin
+structures and fine boundaries --- which tells us what to look for when comparing
+predicted masks against COCO ground truth and gives a concrete direction for the
+stretch goal.
+
+RITM \citep{sofiiuk2022ritm} predates SAM but is important for a different reason: the
+interactive-segmentation literature measures effort as the Number-of-Clicks (NoC)
+needed to reach a target IoU, using an automatic clicker that always clicks the centre
+of the largest error region. We adopt the same simulated-click protocol so that quality
+vs.\ effort can be measured automatically and reproducibly on hundreds of objects.
+\citet{benenson2019large} show, however, that real annotators behave differently from
+simulated ones, which is why we complement the simulation with real, timed human
+annotation. GrabCut \citep{rother2004grabcut} is the classical counterpart: it models
+foreground/background colour with Gaussian mixtures and solves an iterated graph cut
+initialised from a box, providing a fully reproducible baseline tied to the course's
+graph- and region-based segmentation material. Finally, COCO \citep{lin2014coco}
+supplies the evaluation images, the human-drawn ground-truth masks, and the reported
+polygon-annotation cost that anchors our manual baseline. Together, these works frame
+the project as an applied, well-grounded comparison rather than a from-scratch
+model-building effort.
+
+\section{Dataset \& Baseline Plan}
+\label{sec:data}
+\paragraph{Dataset and licence.} We use a subset of the COCO 2017 validation split
+(val2017) \citep{lin2014coco}. The COCO annotations are released by the COCO Consortium
+under a Creative Commons Attribution 4.0 licence, while the images come from Flickr and
+remain subject to their individual Flickr licences (recorded per image in the annotation
+file) and the COCO Terms of Use; non-commercial course research use is permitted with
+attribution. Many images contain people, so no identifiable individuals will be singled
+out in demos or reports beyond what the licences permit.
+
+\paragraph{Subset selection (scripted, seed $=42$).} (i) Keep instances with
+\texttt{iscrowd=0} and mask area $\geq 32^2 = 1{,}024$\,px (COCO ``medium'' and
+``large'' objects); (ii) keep images with at least one such instance; (iii) randomly draw
+400 images and up to 3 eligible instances per image; (iv) split into a 50-image
+\emph{dev} set (protocol tuning, practice rounds) and a 350-image \emph{test} set (all
+reported numbers). Only the annotation archive ($\sim$241\,MB) and the 400 selected
+images are downloaded; image IDs, instance IDs, the selection script, and the seed are
+committed to the repository.
+
+\paragraph{Baselines.} (i) \emph{Manual polygon annotation} of the same objects, timed
+in the same tool and anchored to COCO's $\sim$79\,s/instance figure; (ii)
+\emph{GrabCut} \citep{rother2004grabcut} (OpenCV implementation, initialised from the
+object's bounding box) as the classical algorithmic baseline for mask quality; and (iii)
+the \emph{stock SAM~2 image-predictor demo} as a reference for what an off-the-shelf
+tool already provides.
+
+\paragraph{Metrics.} Mean IoU (mIoU) against COCO ground truth; mIoU after $k$ simulated
+clicks ($k=1,3,5$); NoC to reach 85\,\% and 90\,\% IoU (NoC@85, NoC@90, capped at 20
+clicks); mean and median human annotation time per object and speed-up over manual;
+number of interactions per accepted mask; and per-image embedding and per-prompt latency
+on CPU. Human timing starts when the target object is shown (after the image embedding is
+ready; model latency is logged separately) and stops when the annotator accepts the mask.
+
+\begin{table}[h]
+\centering
+\caption{Dataset summary.}
+\label{tab:data}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Dataset} & \textbf{Subset used} & \textbf{Link} \\
+\midrule
+COCO val2017 & 400 images (50 dev / 350 test), seed 42 & \url{https://cocodataset.org/} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Proposed Method}
+\label{sec:method}
+The tool is a thin interactive layer around a frozen SAM~2 image predictor. Annotating
+one object proceeds as follows:
+\begin{enumerate}[leftmargin=*,noitemsep]
+  \item Load an image and compute its SAM~2 image embedding once (cached, so later
+        prompts only run the lightweight mask decoder).
+  \item The annotator supplies a prompt: a foreground click, optionally a background
+        click, or a bounding box drawn over the object.
+  \item SAM~2 returns candidate masks (multimask output); the tool overlays the
+        highest-scoring candidate, and the annotator may cycle through the others.
+  \item The annotator accepts the mask or adds a corrective click (the previous mask
+        logits are fed back as a dense prompt); the tool logs every prompt and the
+        elapsed time.
+  \item The accepted mask is exported in COCO format (RLE) and scored directly against
+        ground truth.
+\end{enumerate}
+The UI is deliberately minimal --- a single OpenCV desktop window driven by mouse
+callbacks (left click = foreground point, right click = background point, drag = box)
+and keyboard shortcuts (accept, undo, next, cycle candidates). The same window offers a
+\emph{manual polygon mode}, so manual and tool-assisted timings are measured under
+identical conditions.
+
+Two automated components complete the pipeline. (a) A \textbf{simulated clicker}
+following the RITM/SAM protocol \citep{sofiiuk2022ritm,kirillov2023segment}: the first
+click is placed at the interior point of the ground-truth mask farthest from its boundary
+(distance-transform maximum); each subsequent click is placed at the interior point of
+the largest current error region --- positive for missed foreground, negative for false
+foreground --- up to 20 clicks. (b) The \textbf{GrabCut baseline} run from the same
+ground-truth box. What is new relative to simply running the stock demo is the
+integration: automatic logging of prompts and time, batch processing of a fixed COCO
+subset, and a built-in evaluation step reporting IoU, NoC, and manual-vs-tool timing. The
+contribution is therefore a measured annotation workflow and its evaluation, not a new
+segmentation network --- the network is used frozen, exactly as the literature does.
+
+\section{Feasibility \& Compute Plan}
+\label{sec:feasibility}
+Compute tier: \textbf{CPU-OK} (inference only). SAM~2 is used as a frozen, pretrained
+checkpoint and nothing is trained. We use the SAM~2.1 Hiera-Tiny checkpoint by default and
+Hiera-Small only for the checkpoint ablation. On the reference machine (8-core CPU,
+16\,GB RAM) one image embedding takes on the order of a few seconds, and each subsequent
+prompt is near-instant because the embedding is cached. The full automated evaluation
+(350 test images, $\leq$1{,}050 objects, up to 20 simulated clicks each) needs one
+embedding per image plus cheap decoder calls --- well under a few hours of CPU time per
+run --- and GrabCut takes roughly a second per object. The project therefore fits a
+laptop-class machine and the 9-week window with a large margin; a free Colab/Kaggle GPU
+session is an optional speed-up for the batch (non-interactive) evaluation only. Software:
+Python 3.11, PyTorch (CPU build), the official \texttt{sam2} package, OpenCV,
+pycocotools, NumPy/SciPy/pandas/Matplotlib, with versions pinned in
+\texttt{requirements.txt}.
+
+\subsection{Minimum Viable Deliverable (MVP)}
+A working single-click / single-box annotation tool that runs frozen SAM~2 on the fixed
+COCO val2017 subset, exports masks in COCO format, and produces a valid comparison: mean
+mask IoU against ground truth for SAM~2 (one click and box prompt) vs.\ GrabCut on at
+least 100 test images, plus a timing comparison (tool-assisted vs.\ manual polygon) on a
+hand-timed sample of about 30 objects.
+
+\subsection{Stretch Goal}
+If the MVP is on track by Week 5--6: (i) multi-click refinement with the multimask
+selector and previous-mask feedback, reported as full mIoU-vs-clicks and NoC@85/90
+curves on the whole test set; (ii) a counterbalanced user study with 3--5 annotators;
+(iii) ablations on prompt type (click / box / box\,+\,click), multimask selection
+strategy, checkpoint size (Hiera-Tiny vs.\ Small: accuracy vs.\ CPU latency), and
+classical morphological post-processing of the predicted mask (opening/closing, hole
+filling, largest connected component); and (iv) a boundary-quality analysis (Boundary
+IoU) testing the observation of \citet{ke2023hqsam} on our data.
+
+\section{Risk Assessment}
+\label{sec:risk}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{SAM~2 CPU inference too slow for comfortable interaction.} Use the
+        smallest checkpoint and cache each image embedding so only the first prompt pays
+        the cost (the encoder cost is fixed, since SAM~2 resizes every input to
+        $1024\times1024$); compute the next image's embedding in the background while the
+        annotator works; fall back to a free Colab/Kaggle GPU for the batch evaluation if
+        needed.
+  \item \textbf{COCO polygon ground truth is sometimes coarse}, so a low IoU may reflect
+        imperfect ground truth rather than a bad prediction. Filter crowd and small
+        instances, report IoU per category and size with qualitative overlays, state the
+        limitation explicitly, and spot-check disagreements by hand.
+  \item \textbf{Windows/dependency issues with SAM~2.} Install the CPU build of PyTorch
+        first and install \texttt{sam2} without its optional CUDA extension; pin versions;
+        document every install step in the README; keep a known-good Colab notebook as a
+        fallback environment.
+  \item \textbf{Learning and memory effects confound human timings.} Use a practice set
+        from the dev split excluded from analysis; split timed objects into two halves and
+        counterbalance which half each annotator labels manually vs.\ with the tool, so no
+        annotator labels the same object twice; report medians and a paired
+        non-parametric test.
+  \item \textbf{Simulated clicks are more optimistic than real users}
+        \citep{benenson2019large}. Report simulated NoC/mIoU and real human results
+        separately, and compare real click counts with simulated NoC on the same objects.
+\end{itemize}
+
+\section{Work Breakdown}
+\label{sec:workbreakdown}
+\begin{table}[h]
+\centering
+\caption{Milestone task allocation (see also the course project catalog entry for this
+project).}
+\label{tab:tasks}
+\small
+\begin{tabular}{@{}p{0.12\linewidth}p{0.26\linewidth}p{0.26\linewidth}p{0.26\linewidth}@{}}
+\toprule
+\textbf{Milestone} & \textbf{Student A --- Mina} & \textbf{Student B --- Mohamed Hendy} & \textbf{Student C --- Ahmed Ayman} \\
+\midrule
+M1 (Wk 3) & Environment and repository set-up; scripted COCO subset (seed, filters, dev/test split) and ground-truth masks; literature table. & Minimal click/box-prompt UI design around SAM~2; CPU inference demo (click/box $\rightarrow$ mask overlay, timings). & Time-to-annotate, mask-IoU, and simulated-click (NoC) evaluation protocol; metrics module skeleton. \\
+M2 (Wk 6) & GrabCut baseline; manual polygon-annotation timing on a pilot sample; finalised baseline timing method. & First working interactive tool (click/box/polygon modes, logging, COCO RLE export). & Simulated clicker; preliminary SAM~2 vs.\ GrabCut IoU comparison; first tables and figures. \\
+M3 (Wk 9) & Final manual-baseline timing; stock-demo comparison; dataset and licence documentation. & Tool polish (candidate cycling, previous-mask refinement, autosave/resume); checkpoint and post-processing ablation runs. & Full NoC/mIoU and time-savings analysis; user-study statistics; ablation tables; report and demo assembly. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{AI-Tool Usage Disclosure}
+AI coding assistants may be used for code scaffolding, debugging help, and editing prose;
+any such use will be disclosed in each milestone report. All reported results will be
+produced by the team's own runs and verified by the team. SAM~2 is used as a frozen,
+pretrained checkpoint released by Meta and is cited accordingly \citep{ravi2024sam2}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}
