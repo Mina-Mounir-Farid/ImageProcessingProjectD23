@@ -1,0 +1,16 @@
+\begin{table}[h]
+\centering
+\small
+\caption{Annotation time per object (M2 timing, 3 annotators, practice excluded).}
+\label{tab:m2_timing}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Mode} & \textbf{n} & \textbf{Time mean (sd) [s]} & \textbf{Median time [s]} & \textbf{Interactions} & \textbf{mIoU vs GT} \\
+\midrule
+Manual polygon & 45 & 40.9 (61.3) & 19.8 & 19.3 & 0.610 \\
+SAM 2 tool & 45 & 4.7 (2.8) & 3.9 & 1.0 & 0.669 \\
+COCO polygon (Lin et al., 2014) & -- & approx. 79 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize Times exclude the SAM 2 image embedding (computed before each object is shown). Speed-up (median manual / median tool): 5.05$\times$ [95\% CI 3.22, 9.01]. Paired Wilcoxon over 30 objects: $p=2.61e-08$.}
+\end{table}

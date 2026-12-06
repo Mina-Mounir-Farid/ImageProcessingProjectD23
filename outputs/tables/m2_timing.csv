@@ -1,0 +1,4 @@
+Mode,n,Time mean (sd) [s],Median time [s],Interactions,mIoU vs GT
+Manual polygon,45,40.9 (61.3),19.8,19.3,0.610
+SAM 2 tool,45,4.7 (2.8),3.9,1.0,0.669
+"COCO polygon (Lin et al., 2014)",--,approx. 79,--,--,--

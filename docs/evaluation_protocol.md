@@ -1,4 +1,4 @@
-# Evaluation Protocol (fixed at Milestone 1)
+# Evaluation Protocol (fixed at Milestone 1, implemented in Milestone 2)
 
 Project 23 — Team D23-G1. This protocol is implemented unchanged in Phases 2–3; any change must be
 reported as a deviation in the M2/M3 report.
@@ -55,9 +55,25 @@ reported as a deviation in the M2/M3 report.
 ## 5. Latency (CPU)
 - The model is loaded once, and one warm-up `set_image` call is excluded from timing.
 - Embedding time is measured per image; decoder time is measured per prompt call (`time.perf_counter`).
-- Machine details are recorded with every run (`demo_summary.json` → `machine`).
+- Machine details are recorded with every run (`demo_summary.json` / `run_meta.json` → `machine`).
 
 ## 6. Reproducibility
 - Seed 42 everywhere (subset, sampling, bootstrap, GrabCut); seed 43 for the M3 user-study task set.
 - Versions are pinned in `requirements.txt` and `requirements.lock.txt`. Configuration lives in `configs/default.yaml`.
 - Raw per-instance CSVs and session logs are committed. Every table is regenerated from them by script.
+
+## 7. Implementation notes and clarifications (Milestone 2)
+No metric definition changed. The following points were fixed while implementing and must be stated in the M2 report:
+
+| # | Item | Decision | Where |
+|---|---|---|---|
+| C1 | Perfect prediction before click 20 | No further clicks. The last IoU is carried forward, so every curve has exactly `max_clicks` entries. | `eval/simulate_clicks.py::run_clicks` |
+| C2 | Tie between FN and FP distance maxima | FN wins (positive click). | `next_click` |
+| C3 | GT box covering the whole image | A 1-px frame is kept as background, because GrabCut needs background samples. | `baselines/grabcut.py::grabcut_rect` |
+| C4 | GrabCut OpenCV error | The filled rectangle is used and the row is flagged `ok = False`. The instance is not dropped. | `grabcut_from_box` |
+| C5 | Interactive tool vs simulation | **Deviation, deferred to Phase 3:** the Phase 2 tool does *not* feed the previous logits on corrective clicks (`tool.feed_previous_logits: false`). The simulated clicker does. | `tool/state.py`, `configs/default.yaml` |
+| C6 | Timed objects | One instance per image (30 test images, seed 42), alternately assigned to S1/S2. Practice uses 5 dev images. | `data/make_timing_tasks.py` |
+| C7 | Interactions | SAM mode: points + boxes + undo + reset + candidate cycles. Polygon mode: vertices + undo + reset. | `ObjectState.n_interactions` |
+| C8 | Skipped objects | Logged (`skipped = true`), counted in the summary, and excluded from time and IoU statistics. | `eval/timing_analysis.py` |
+| C9 | Paired test | Per object, the mean time per mode is taken over annotators. Wilcoxon runs over objects that have both modes. | `timing_analysis.analyse` |
+| C10 | Speed-up CI | Annotation times in each mode are resampled independently (1,000 resamples). | `metrics.bootstrap_ratio_ci` |

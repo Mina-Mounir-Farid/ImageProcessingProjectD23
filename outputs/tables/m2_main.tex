@@ -1,0 +1,18 @@
+\begin{table}[h]
+\centering
+\small
+\caption{Mask quality vs.\ COCO ground truth (COCO val2017 subset, test split: 350 images, 828 instances, seed 42).}
+\label{tab:m2_main}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Method} & \textbf{n} & \textbf{mIoU [95\% CI]} & \textbf{Median IoU} & \textbf{IoU>=0.85 (\%)} & \textbf{IoU>=0.90 (\%)} \\
+\midrule
+GrabCut (box) & 828 & 0.515 [0.489, 0.539] & 0.602 & 17.4 & 10.1 \\
+SAM 2 (box) & 828 & 0.828 [0.818, 0.838] & 0.871 & 57.5 & 38.8 \\
+SAM 2 (1 click) & 828 & 0.600 [0.578, 0.622] & 0.709 & 31.2 & 20.9 \\
+SAM 2 (3 clicks) & 828 & 0.838 [0.826, 0.848] & 0.882 & 62.4 & 42.6 \\
+SAM 2 (5 clicks) & 828 & 0.882 [0.876, 0.889] & 0.907 & 75.0 & 54.3 \\
+\bottomrule
+\end{tabular}
+\par\smallskip{\footnotesize CI: cluster bootstrap over images, 1000 resamples. Box prompts use the GT bounding box; clicks follow the simulated-click protocol.}
+\end{table}

@@ -1,0 +1,45 @@
+{
+  "n_objects_logged": 90,
+  "n_skipped": 0,
+  "polygon": {
+    "n": 45,
+    "annotators": 3,
+    "time_mean_s": 40.92331111111111,
+    "time_std_s": 61.34105296982165,
+    "time_median_s": 19.774,
+    "interactions_mean": 19.31111111111111,
+    "miou": 0.6097604488456793,
+    "miou_lo": 0.519520536468258,
+    "miou_hi": 0.6946246085563597,
+    "median_iou": 0.6592514124293786
+  },
+  "sam": {
+    "n": 45,
+    "annotators": 3,
+    "time_mean_s": 4.6695777777777785,
+    "time_std_s": 2.817027063549031,
+    "time_median_s": 3.914,
+    "interactions_mean": 1.0,
+    "miou": 0.6692316816915562,
+    "miou_lo": 0.5964654171703859,
+    "miou_hi": 0.7365321479599011,
+    "median_iou": 0.7350443844075647
+  },
+  "speedup_median": {
+    "value": 5.052120592743996,
+    "lo": 3.2242185577159734,
+    "hi": 9.007635919364692
+  },
+  "speedup_median_incl_embedding": {
+    "value": 4.532825967357418,
+    "lo": 2.906507708856221,
+    "hi": 7.9722186807593625
+  },
+  "wilcoxon_paired_by_object": {
+    "n_pairs": 30,
+    "median_diff_s": 11.738750000000001,
+    "statistic": 6.0,
+    "p_value": 2.60770320892334e-08
+  },
+  "coco_reference_s": 79.0
+}

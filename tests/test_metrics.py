@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from annotool.eval.metrics import first_click_point, interior_point, iou, size_bucket, summarize
+from annotool.eval.metrics import (bootstrap_ci, bootstrap_ratio_ci, first_click_point, interior_point, iou,
+                                   iou_at_k, noc, size_bucket, summarize)
 
 
 def test_iou_identical_disjoint_partial():
@@ -61,3 +62,31 @@ def test_summarize_grouped_and_global():
     overall = summarize(df, ["v"])
     assert overall["v_count"].item() == 3
     assert overall["v_median"].item() == 3.0
+
+
+def test_noc_and_iou_at_k():
+    curve = [0.5, 0.8, 0.86, 0.95]
+    assert noc(curve, 0.85) == (3, False)
+    assert noc(curve, 0.90) == (4, False)
+    assert noc(curve, 0.99) == (4, True)
+    assert noc(curve, 0.99, max_clicks=20) == (20, True)
+    assert noc(curve, 0.90, max_clicks=3) == (3, True)
+    assert iou_at_k(curve, 1) == 0.5 and iou_at_k(curve, 10) == 0.95
+
+
+def test_bootstrap_ci_properties():
+    vals = np.array([0.2, 0.4, 0.6, 0.8] * 10)
+    m, lo, hi = bootstrap_ci(vals, n_boot=500, seed=0)
+    assert m == pytest.approx(0.5) and lo < m < hi
+    groups = np.repeat(np.arange(20), 2)
+    m2, lo2, hi2 = bootstrap_ci(vals, groups=groups, n_boot=500, seed=0)
+    assert m2 == pytest.approx(0.5) and lo2 <= m2 <= hi2
+    assert bootstrap_ci([0.7], n_boot=100) == (0.7, 0.7, 0.7)
+    assert np.isnan(bootstrap_ci([])[0])
+
+
+def test_bootstrap_ratio_ci():
+    manual = np.full(20, 60.0)
+    tool = np.full(20, 15.0)
+    r, lo, hi = bootstrap_ratio_ci(manual, tool, n_boot=200, seed=0)
+    assert r == pytest.approx(4.0) and lo == pytest.approx(4.0) and hi == pytest.approx(4.0)

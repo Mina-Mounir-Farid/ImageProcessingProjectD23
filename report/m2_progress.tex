@@ -1,0 +1,461 @@
+\documentclass[11pt]{article}
+
+% ============================================================
+% Milestone 2 -- Progress Report Template
+% DIP Team Project
+% ============================================================
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black, urlcolor=blue!50!black}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+
+% ------------------------------------------------------------------------------------------
+% Team D23-G1: generated content. Build order (Phase 2 README, Section 6):
+%   1. scripts/run_m2.ps1 (or run_m2.sh)  -> outputs/*, report/tables/*.tex, report/figures/*.png
+%   2. timing sessions + python -m annotool.eval.timing_analysis
+%   3. python -m annotool.eval.report_numbers -> report/generated/m2_numbers.tex
+%   4. pdflatex m2_progress ; bibtex m2_progress ; pdflatex m2_progress ; pdflatex m2_progress
+% Every number in the text is a macro \res{<key>} defined in generated/m2_numbers.tex, computed
+% from the committed outputs. A value whose input has not been produced yet is printed as a red
+% [key]; no number in this report is typed by hand.
+% ------------------------------------------------------------------------------------------
+\InputIfFileExists{generated/m2_numbers.tex}{}{}
+\DeclareRobustCommand{\res}[1]{%
+  \ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textcolor{red}{\textbf{[#1]}}\fi}
+\newcommand{\gentable}[1]{\IfFileExists{tables/#1.tex}{\input{tables/#1.tex}}%
+  {\begin{center}\textcolor{red}{\textbf{[missing tables/\detokenize{#1}.tex]}}\end{center}}}
+\newcommand{\genfigure}[2]{\IfFileExists{figures/#1}{\includegraphics[width=#2]{figures/#1}}%
+  {\fbox{\parbox{\dimexpr0.9\dimexpr#2\relax\relax}{\centering\textcolor{red}{\textbf{[missing figures/\detokenize{#1}]}}}}}}
+
+\title{\LARGE Progress Report \\[4pt]
+\large Prompt-Driven Interactive Segmentation as a Dataset-Annotation Tool}
+\author{
+  Mina Mounir Farid Gendi \\ {\small 2501253 --- Student A (Data \& Baseline)} \and
+  Mohamed Emad ElDein Mahmoud Mohamed Hendy \\ {\small 2400045 --- Student B (Model/Algorithm)} \and
+  Ahmed Ayman Ahmed Ali Mohamed \\ {\small 2400005 --- Student C (Evaluation \& Integration)}
+}
+% Milestone 2 deadline: Week 6 -- confirm the exact date with the instructor.
+\date{Milestone 2 --- 23 November 2026 \\{} CSE 681 --- Digital Image Processing \& Video Processing \\{}
+Team D23 --- Group 1 $\cdot$ Catalogue Project 23 $\cdot$ Compute tier: CPU-OK}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Drawing pixel-accurate instance masks by hand costs about \res{cocoRef}\,s per object on
+COCO \citep{lin2014coco}. We are building an annotation tool around the frozen SAM~2.1
+Hiera-Tiny predictor \citep{ravi2024sam2} and measuring how much annotation time it saves and
+how good its masks are. Every component planned for Milestone~2 now runs end-to-end on a
+laptop CPU:
+\begin{itemize}[noitemsep,topsep=2pt]
+  \item an OpenCV tool with SAM~2 click and box prompting and a manual-polygon mode;
+  \item a GrabCut baseline \citep{rother2004grabcut};
+  \item an automated simulated-click evaluation \citep{sofiiuk2022ritm};
+  \item a counterbalanced timing pilot.
+\end{itemize}
+On the \res{nImages}-image test split of our COCO val2017 subset, SAM~2 reaches an mIoU of
+\res{miouSamBox} from the ground-truth box and \res{miouClick3} after three simulated clicks;
+GrabCut, initialised from the same box, reaches \res{miouGrabcut}. In the timing pilot
+(\res{nAnnotators} annotators), annotating with the tool was \res{speedupPhrase} than manual
+polygon drawing (median time per object).
+\end{abstract}
+
+% =========================================================================================
+\section{Recap}
+\label{sec:recap}
+Drawing pixel-accurate instance masks by hand is the main cost of building a segmentation
+dataset: \citet{lin2014coco} report about \res{cocoRef}\,s per polygon-annotated COCO
+instance. We wrap the frozen, promptable SAM~2 model \citep{kirillov2023segment,ravi2024sam2}
+in a minimal annotation tool and measure two things:
+\begin{enumerate}[noitemsep]
+  \item the quality of the resulting masks against COCO ground truth;
+  \item the annotation time saved compared with manual polygon drawing.
+\end{enumerate}
+The scope is unchanged since M1.
+
+\textbf{Dataset.} A scripted subset of COCO val2017 \citep{lin2014coco}:
+\begin{itemize}[noitemsep]
+  \item seed 42, \texttt{iscrowd}${}=0$, mask area $\geq 1{,}024$\,px;
+  \item 400 images with at most three selected instances each;
+  \item 50 \emph{dev} images, used only for tuning and annotator practice;
+  \item 350 \emph{test} images, on which every reported number is computed.
+\end{itemize}
+
+\textbf{Baselines.}
+\begin{itemize}[noitemsep]
+  \item manual polygon annotation, timed in the same tool;
+  \item GrabCut \citep{rother2004grabcut}, initialised from the same bounding box given to SAM~2;
+  \item the stock SAM~2 demo, kept as a qualitative reference for M3.
+\end{itemize}
+
+% =========================================================================================
+\section{Implementation Status}
+\label{sec:status}
+Everything described here is in the team repository (tag \texttt{v2-m2}, folder
+\texttt{phase2/}) and runs on a CPU-only laptop. Nothing is trained: SAM~2.1 Hiera-Tiny is
+used as the frozen checkpoint released by Meta.
+
+\paragraph{Architecture as implemented.}
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item \textbf{SAM~2 session} (\texttt{sam/predictor.py}). Computes and caches one image
+        embedding per image; every prompt on that image then runs only the lightweight mask
+        decoder. Both stages are timed.
+  \item \textbf{Interactive tool} (\texttt{tool/annotate.py}, \texttt{state.py},
+        \texttt{render.py}, \texttt{session\_log.py}), a single OpenCV window.
+        \begin{itemize}[noitemsep]
+          \item SAM mode: left click = positive point, right click = negative point, drag = box;
+                \texttt{m} cycles the three candidate masks of an ambiguous single click;
+                undo and reset are available.
+          \item Polygon mode: add vertices, undo, then close the polygon to accept.
+          \item The target object is marked with a crosshair and its category name, identically
+                in both modes; the ground-truth mask is never shown.
+          \item The embedding is computed before the object is displayed, so the timer measures
+                human effort only. The embedding time is logged separately.
+          \item Each accepted object is appended immediately to a JSONL log (times, prompt
+                counts, COCO RLE mask). Sessions can be resumed, and accepted masks are exported
+                as a COCO results file.
+        \end{itemize}
+  \item \textbf{GrabCut baseline} (\texttt{baselines/grabcut.py}): the OpenCV implementation of
+        \citet{rother2004grabcut}.
+  \item \textbf{Simulated clicker} (\texttt{eval/simulate\_clicks.py}), following the RITM/SAM
+        protocol \citep{sofiiuk2022ritm,kirillov2023segment}.
+        \begin{itemize}[noitemsep]
+          \item The first click is placed at the deepest interior point of the ground-truth
+                mask (maximum of the distance transform).
+          \item Each later click goes to the distance-transform maximum of the larger error
+                region: false negative $\rightarrow$ positive click, false positive
+                $\rightarrow$ negative click.
+          \item All previous clicks and the previous best low-resolution logits are passed
+                back to SAM~2.
+        \end{itemize}
+  \item \textbf{Evaluation} (\texttt{eval/}):
+        \begin{itemize}[noitemsep]
+          \item a resumable batch runner;
+          \item tables with 95\% cluster-bootstrap confidence intervals over images,
+                NoC@85/90, latency, and breakdowns by size and category;
+          \item figures;
+          \item the timing analysis: speed-up with a bootstrap CI and a paired Wilcoxon test;
+          \item generation of every number quoted in this report.
+        \end{itemize}
+\end{itemize}
+
+\paragraph{Inference configuration.}
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item \textbf{SAM~2:} checkpoint \texttt{sam2.1\_hiera\_tiny.pt} (model config
+        \texttt{sam2.1\_hiera\_t.yaml}); PyTorch~2.5.1 CPU build using all logical cores, run
+        in inference mode.
+  \item \textbf{Candidate masks:} a single click without a box returns three candidates
+        (SAM's ambiguity-aware output) and the one with the highest predicted IoU is used;
+        every other prompt combination returns one mask.
+  \item \textbf{GrabCut:} 5 iterations; rectangle = ground-truth box padded by 5\,px and
+        clipped to the image; fixed OpenCV RNG seed.
+  \item \textbf{Simulated clicks:} at most \res{maxClicks} per object.
+\end{itemize}
+
+\paragraph{Experimental rigor.}
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item The dev/test split and all seeds are fixed (42 for the subset, the timing tasks and
+        the bootstrap).
+  \item Committed to the repository: subset ID files, timing task file, all per-instance
+        results and the pseudonymised session logs.
+  \item Python dependencies are pinned in \texttt{requirements.txt}, together with a
+        \texttt{pip freeze} lock file.
+  \item One script (\texttt{scripts/run\_m2.ps1} or \texttt{run\_m2.sh}) regenerates every
+        table and figure.
+  \item Unit tests (\texttt{python -m pytest}) cover the metrics, click simulator, GrabCut
+        wrapper, tool state machine, logging, task selection, table generation and report
+        numbers. They need neither the data nor the model.
+\end{itemize}
+
+\paragraph{Deviations from the M1 plan.}
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item \textbf{Corrective clicks in the tool.} The tool does not yet pass the previous mask
+        logits back to SAM~2 on corrective clicks (the simulated clicker does), so the human and
+        simulated protocols differ for multi-click objects. Adding this is the first M3 tool
+        task.
+  \item \textbf{Timed objects.} The timing pilot uses one instance per image: 30 test objects in
+        two sets of 15, plus 5 dev objects for practice. This is consistent with the
+        ``about 30 objects'' of the M1 MVP.
+\end{itemize}
+Details the M1 protocol left open are recorded in \texttt{docs/evaluation\_protocol.md}~\S7:
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item the last IoU is carried forward once a mask is perfect;
+  \item ties between the error regions go to the false-negative region;
+  \item GrabCut keeps a one-pixel background frame when the box covers the whole image;
+  \item a GrabCut failure is recorded, not dropped.
+\end{itemize}
+
+% -----------------------------------------------------------------------------------------
+\subsection{Baseline Reproduction}
+\label{sec:baseline}
+Both baselines run end-to-end.
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item \textbf{GrabCut}, initialised from the ground-truth box, reaches an mIoU of
+        \res{miouGrabcutCI} (95\% cluster-bootstrap CI over images) on the \res{nInstances}
+        test instances, at \res{grabcutMeanS}\,s per object on the CPU.
+  \item \textbf{Manual polygons} are timed in the same tool (Section~\ref{sec:results}). In the
+        pilot they reach an mIoU of \res{miouManual} against the COCO masks. This shows how
+        closely a careful annotator reproduces COCO's own polygons, i.e.\ the practical ceiling
+        for any method scored against this ground truth.
+\end{itemize}
+
+We check the plausibility of the SAM~2 numbers in three ways:
+\begin{enumerate}[leftmargin=*,noitemsep]
+  \item \res{checkBoxVsClick}
+  \item \res{checkMonotone}
+  \item \res{checkSamVsGrabcut}
+\end{enumerate}
+Absolute values are not directly comparable with the interactive results published for SAM
+and SAM~2 \citep{kirillov2023segment,ravi2024sam2}, which use other datasets, higher-quality
+masks and different click simulators. COCO's crowd-sourced polygons in particular cap the
+attainable IoU. We therefore check the expected \emph{relations} (above) rather than
+matching published absolute numbers.
+
+\subsection{Our Method: Annotation Tool and Evaluation Pipeline}
+\label{sec:method}
+The complete loop runs end-to-end:
+\begin{center}
+task file $\rightarrow$ interactive annotation $\rightarrow$ JSONL log and COCO RLE export
+$\rightarrow$ scoring against ground truth $\rightarrow$ tables and figures.
+\end{center}
+Status of the MVP components, generated from the committed outputs:
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item interactive tool: \res{mvpTool};
+  \item mask export: \res{mvpExport};
+  \item automated comparison: \res{mvpEval};
+  \item timing pilot: \res{mvpTiming}.
+\end{itemize}
+Not yet implemented (planned for M3):
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item previous-logit refinement in the tool;
+  \item background pre-computation of the next image embedding;
+  \item Boundary IoU \citep{cheng2021boundary};
+  \item the ablations;
+  \item the full user study.
+\end{itemize}
+
+% =========================================================================================
+\section{Preliminary Results}
+\label{sec:results}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption[Preliminary quantitative comparison]{Preliminary quantitative comparison on the
+test split (\res{nImages} images, \res{nInstances} instances). The mIoU column gives the 95\%
+cluster-bootstrap CI over images in brackets. Human rows come from the timing pilot (practice
+excluded); the other rows come from the automated protocol with the ground-truth box or
+simulated clicks. Full tables are in Appendix~\ref{sec:appendix}.}
+\label{tab:prelim}
+\begin{tabular}{@{}p{0.27\linewidth}p{0.22\linewidth}p{0.27\linewidth}p{0.16\linewidth}@{}}
+\toprule
+\textbf{Method} & \textbf{mIoU vs.\ GT} & \textbf{Effort per object} & \textbf{Notes} \\
+\midrule
+Baseline: GrabCut (GT box)        & \res{miouGrabcutCI} & 1 box; \res{grabcutMeanS}\,s CPU & 5 iterations \\
+Baseline: manual polygon (pilot)  & \res{miouManual}    & median \res{timeManualMedian}\,s; \res{interManual} actions & $n$ = \res{nManual} \\
+\midrule
+Ours: SAM~2 (GT box)              & \res{miouSamBoxCI}  & 1 box   & frozen Hiera-Tiny \\
+Ours: SAM~2, 1 click              & \res{miouClick1CI}  & 1 click & simulated \\
+Ours: SAM~2, 3 clicks             & \res{miouClick3CI}  & 3 clicks & simulated \\
+Ours: SAM~2, $\leq$\res{maxClicks} clicks & \res{miouClickMax} (at max) & NoC@90 = \res{noc90}; failures \res{nof90Pct} & simulated \\
+Ours: SAM~2 tool (pilot)          & \res{miouTool}      & median \res{timeToolMedian}\,s; \res{interTool} actions & $n$ = \res{nTool} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m2_miou_vs_clicks.png}{0.62\linewidth}
+\caption[mIoU vs.\ number of simulated clicks]{SAM~2 mIoU on the test split after $k$
+simulated clicks, with a 95\% bootstrap band. Dashed lines: SAM~2 and GrabCut from the
+ground-truth box. \res{curveDesc}}
+\label{fig:prelim}
+\end{figure}
+
+\paragraph{Mask quality.} \res{sizeDesc} \res{lowIouDesc}. The worst of these cases is shown in
+the bottom row of Figure~\ref{fig:qual}.
+
+\paragraph{Timing pilot.} The pilot follows a counterbalanced schedule:
+\begin{itemize}[noitemsep]
+  \item each annotator first practised both modes on dev objects (not analysed);
+  \item each annotator then labelled one 15-object test set manually and the other with the
+        tool, with set and order alternated across annotators;
+  \item no annotator saw an object twice.
+\end{itemize}
+Results:
+\begin{itemize}[noitemsep]
+  \item Median time per object: \res{timeToolMedian}\,s with the tool vs.\
+        \res{timeManualMedian}\,s for manual polygons, i.e.\ the tool was \res{speedupPhrase}
+        (95\% bootstrap CI of the ratio: \res{speedupCI}).
+  \item Counting the CPU embedding wait as well, the tool was \res{speedupInclEmbedPhrase}.
+  \item \res{wilcoxonSentence}
+  \item \res{nSkipped} objects were skipped and are excluded.
+\end{itemize}
+
+\gentable{m2_timing}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m2_timing_boxplot.png}{0.45\linewidth}
+\caption[Annotation time per object in the timing pilot]{Annotation time per object in the
+timing pilot (practice excluded); dots are individual objects and the dashed line is the COCO
+reference. \res{timingDesc}}
+\label{fig:timing}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m2_qual_gain.png}{\linewidth}\\[3pt]
+\genfigure{m2_qual_typical.png}{\linewidth}\\[3pt]
+\genfigure{m2_qual_failure.png}{\linewidth}
+\caption[Qualitative examples]{Qualitative examples from the test split, selected
+automatically from the results rather than hand-picked. Columns: image, COCO ground truth
+(green), GrabCut (grey), SAM~2 box (orange), SAM~2 after three simulated clicks (blue; green
+and red stars are positive and negative clicks). Top: \res{qualGainDesc} Middle:
+\res{qualTypicalDesc} Bottom: \res{qualFailureDesc}}
+\label{fig:qual}
+\end{figure}
+
+% =========================================================================================
+\section{Challenges \& Deviations from the M1 Plan}
+\label{sec:challenges}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Installing SAM~2 on CPU-only Windows machines.} By default, the official package
+        builds an optional CUDA extension, and its isolated build downloads a second copy of
+        PyTorch.
+        \begin{itemize}[noitemsep]
+          \item We install the CPU PyTorch wheel first, then build \texttt{sam2} with
+                \texttt{SAM2\_BUILD\_CUDA=0} and \texttt{-{}-no-build-isolation}. The image
+                predictor does not need the extension.
+          \item The procedure, pinned versions and a troubleshooting table are in the README;
+                \texttt{scripts/check\_env.py} verifies an installation.
+        \end{itemize}
+  \item \textbf{CPU latency.}
+        \begin{itemize}[noitemsep]
+          \item One SAM~2 image embedding takes \res{embedMean}\,s on average (median
+                \res{embedMedian}\,s) on our machine (\res{machineDesc}).
+          \item Each prompt costs only \res{decoderMeanMs}\,ms in the mask decoder.
+          \item Prompting is therefore interactive, but the wait at each new image is not.
+          \item We compute the embedding before an object is shown and exclude it from the
+                interaction time, but report the speed-up both with and without it
+                (Section~\ref{sec:results}).
+          \item Computing the next image's embedding in the background is planned for M3.
+        \end{itemize}
+  \item \textbf{Coarse COCO ground truth.} \res{lowIouDesc}.
+        \begin{itemize}[noitemsep]
+          \item COCO masks are polygons drawn by crowd workers, so even a careful annotator does
+                not reach IoU~1 against them (manual polygon row of Table~\ref{tab:prelim}).
+          \item Low-IoU cases must therefore be inspected (bottom row of
+                Figure~\ref{fig:qual}) before they are attributed to SAM~2.
+          \item The final report will separate model errors from ground-truth artefacts.
+        \end{itemize}
+  \item \textbf{Limits of the timing pilot.}
+        \begin{itemize}[noitemsep]
+          \item The pilot annotators are team members who already know the tool.
+          \item The number of timed objects is small, and practice was short.
+          \item The pilot timings are therefore preliminary.
+          \item The M3 user study uses a new, disjoint object set (seed 43) and, where
+                possible, annotators from outside the team.
+        \end{itemize}
+  \item \textbf{No previous-mask feedback in the tool yet} (Section~\ref{sec:status}). The
+        automated evaluation already uses it, so the simulated and human protocols differ for
+        corrective clicks until M3.
+  % Add here any further issue encountered while running the experiments.
+\end{itemize}
+
+% =========================================================================================
+\section{Updated Work Breakdown \& MVP Status}
+\label{sec:workbreakdown}
+\textbf{MVP status: \res{mvpOverall}.} The M1 minimum viable deliverable has four components.
+Their status below is derived automatically from the committed outputs:
+\begin{enumerate}[noitemsep]
+  \item single-click / single-box annotation tool on the fixed COCO subset: \res{mvpTool};
+  \item COCO-format mask export: \res{mvpExport};
+  \item mIoU against ground truth for SAM~2 (one click and box) and GrabCut on at least 100 test
+        images: \res{mvpEval};
+  \item manual-vs-tool timing comparison on about 30 objects: \res{mvpTiming}.
+\end{enumerate}
+\res{mvpPlan}
+
+\begin{table}[htbp]
+\centering
+\caption{Updated milestone task allocation.}
+\label{tab:tasks}
+\small
+\begin{tabular}{@{}p{0.12\linewidth}p{0.26\linewidth}p{0.26\linewidth}p{0.26\linewidth}@{}}
+\toprule
+\textbf{Milestone} & \textbf{Student A --- Mina} & \textbf{Student B --- Mohamed Hendy} & \textbf{Student C --- Ahmed Ayman} \\
+\midrule
+M2 (Wk 6) -- completed & GrabCut baseline; timing task file and counterbalanced schedule; organisation of the timing pilot; baseline timing method. & SAM~2 session wrapper; interactive OpenCV tool (SAM and polygon modes, logging, RLE export, resume). & Simulated clicker; batch evaluation; tables, figures and timing analysis; generated report numbers; report assembly. \\
+M3 (Wk 9) -- planned   & Final manual-baseline timing (user study); stock-demo comparison; dataset and licence documentation. & Tool polish (previous-logit refinement, embedding prefetch, help overlay); checkpoint and post-processing ablation runs. & Full NoC/mIoU and Boundary IoU analysis; user-study statistics; ablation tables; final report and slides. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =========================================================================================
+\section{Next Steps}
+\label{sec:next}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Week 7 --- finish the MVP and polish the tool.}
+        \begin{itemize}[noitemsep]
+          \item Complete any MVP component listed above as ``not yet''.
+          \item Feed the previous mask logits back on corrective clicks in the tool.
+          \item Pre-compute the next image embedding in the background; add a help overlay.
+          \item Add Boundary IoU \citep{cheng2021boundary} and the per-category analysis on the
+                full 350-image test split.
+        \end{itemize}
+  \item \textbf{Week 8 --- ablations and user study.}
+        \begin{itemize}[noitemsep]
+          \item Ablations:
+                \begin{itemize}[noitemsep]
+                  \item prompt type (click, box, box + click);
+                  \item multimask selection rule;
+                  \item checkpoint size, Hiera-Tiny vs.\ Hiera-Small (accuracy vs.\ CPU latency,
+                        motivated by \citet{xiong2024efficientsam});
+                  \item classical morphological post-processing of the predicted masks.
+                \end{itemize}
+          \item Counterbalanced user study with 3--5 annotators on a new, disjoint task set
+                (seed 43).
+          \item Comparison with the stock SAM~2 demo.
+        \end{itemize}
+  \item \textbf{Week 9 --- reproducibility and final deliverables.}
+        \begin{itemize}[noitemsep]
+          \item A one-command reproduction script.
+          \item Final report, slides, live demo, and a recorded backup demo.
+        \end{itemize}
+\end{itemize}
+
+\section*{AI-Tool Usage Disclosure}
+An AI coding assistant was used to scaffold code, help with debugging and edit prose. All
+reported results were produced by the team's own runs and verified by the team, and every
+number in this report is generated by script from the committed outputs. SAM~2 is used as a
+frozen, pretrained checkpoint released by Meta \citep{ravi2024sam2}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+% =========================================================================================
+\clearpage
+\appendix
+\section{Additional Results}
+\label{sec:appendix}
+These tables are generated by \texttt{python -m annotool.eval.make\_tables} from
+\texttt{outputs/auto\_eval/test/per\_instance.csv}. The per-category breakdown is in
+\texttt{outputs/tables/m2\_by\_category.csv}.
+
+\gentable{m2_main}
+\gentable{m2_noc}
+\gentable{m2_by_size}
+\gentable{m2_latency}
+
+\end{document}

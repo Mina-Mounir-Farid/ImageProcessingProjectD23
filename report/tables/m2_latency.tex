@@ -1,0 +1,15 @@
+\begin{table}[h]
+\centering
+\small
+\caption{CPU latency of each component.}
+\label{tab:m2_latency}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Component} & \textbf{n} & \textbf{Mean} & \textbf{Median} \\
+\midrule
+SAM 2 image embedding (per image) & 350 & 0.82 s & 0.60 s \\
+SAM 2 mask decoder (per prompt) & 17388 & 30 ms & 24 ms \\
+GrabCut, 5 iterations (per object) & 828 & 0.66 s & 0.42 s \\
+\bottomrule
+\end{tabular}
+\end{table}

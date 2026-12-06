@@ -1,0 +1,6 @@
+Method,medium (n=415),large (n=413)
+GrabCut (box),0.364,0.667
+SAM 2 (box),0.813,0.844
+SAM 2 (1 click),0.642,0.559
+SAM 2 (3 clicks),0.813,0.862
+SAM 2 (5 clicks),0.859,0.906
