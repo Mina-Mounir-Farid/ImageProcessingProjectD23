@@ -49,6 +49,30 @@ def draw_box(img: np.ndarray, box: Sequence[float], color: tuple[int, int, int] 
     return img
 
 
+def draw_target(img: np.ndarray, xy: Sequence[float], color: tuple[int, int, int] = (255, 0, 255),
+                size: int = 18) -> np.ndarray:
+    """Crosshair + ring marking the object to annotate (identical in SAM and polygon modes)."""
+    p = (int(round(xy[0])), int(round(xy[1])))
+    cv2.circle(img, p, size, (255, 255, 255), 3, cv2.LINE_AA)
+    cv2.circle(img, p, size, color, 1, cv2.LINE_AA)
+    cv2.drawMarker(img, p, color, cv2.MARKER_CROSS, 2 * size, 1, cv2.LINE_AA)
+    return img
+
+
+def draw_polygon(img: np.ndarray, vertices: Sequence[Sequence[float]], closed: bool = False,
+                 color: tuple[int, int, int] = ORANGE) -> np.ndarray:
+    """Polygon under construction: vertices as dots, edges as lines."""
+    if not len(vertices):
+        return img
+    pts = np.round(np.asarray(vertices, dtype=np.float32)).astype(np.int32).reshape(-1, 1, 2)
+    if len(vertices) > 1:
+        cv2.polylines(img, [pts], closed, color, 2, cv2.LINE_AA)
+    for (x, y) in pts.reshape(-1, 2):
+        cv2.circle(img, (int(x), int(y)), 3, (255, 255, 255), -1)
+        cv2.circle(img, (int(x), int(y)), 3, color, 1)
+    return img
+
+
 def add_caption(img: np.ndarray, text: str, height: int = 26) -> np.ndarray:
     bar = np.full((height, img.shape[1], 3), 255, np.uint8)
     cv2.putText(bar, text, (6, height - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1, cv2.LINE_AA)

@@ -1,8 +1,18 @@
-# Annotation Tool — UI Design (Milestone 1)
+# Annotation Tool — UI Design (Milestone 1 design, implemented in Milestone 2)
 
 Single OpenCV desktop window (`cv2.imshow` + `cv2.setMouseCallback`). No web stack: it runs offline on a CPU, measures time precisely, and offers the manual polygon mode in the same window so timings are comparable.
-Phase 1 ships the prompting prototype `src/annotool/tool/click_demo.py`; Phase 2 builds the full tool
-`src/annotool/tool/annotate.py` on the same design.
+Phase 1 shipped the prompting prototype `src/annotool/tool/click_demo.py` (kept). Phase 2 implements the full tool:
+- `src/annotool/tool/annotate.py`: application, task loop, timing
+- `state.py`: per-object prompts, undo and counters; unit-tested without SAM
+- `render.py`: frame composition
+- `session_log.py`: JSONL logs and COCO-results export
+
+Phase 2 status bar (3 lines):
+1. annotator, set, object i/N, target category, elapsed seconds
+2. mode, prompt counts, candidate and score, decoder ms, messages
+3. key help
+
+Before the first object, a start screen waits for SPACE.
 
 ## 1. Layout
 ```
