@@ -1,0 +1,40 @@
+Backup demo recording — Milestone 3
+Team D23-G1 · Catalogue Project 23 · CSE 681
+
+LINK: https://engasuedu-my.sharepoint.com/:f:/r/personal/2501253_eng_asu_edu_eg/_layouts/15/onedrive.aspx?id=%2Fpersonal%2F2501253%5Feng%5Fasu%5Fedu%5Feg%2FDocuments%2F2501253%20CSE681%20project%20D23%20group%201&share=cgpecm2jmE6zSJvv0%2DwlUU%5FlEgUDZsl2KSzOXYPeNWQIgMix3g
+
+Hosted on the Ain Shams University OneDrive, in the shared project folder
+"2501253 CSE681 project D23 group 1". The same link appears on page 1 of
+report/m3_final.pdf and on the demo slide of the presentation.
+
+Code repository: https://github.com/Mina-Mounir-Farid/ImageProcessingProjectD23
+
+----------------------------------------------------------------------
+BEFORE SUBMITTING - check the link resolves
+
+  * Open it in a private / logged-out browser window. A OneDrive share that
+    works for you may still prompt the instructor for access.
+  * If it asks for sign-in, open the folder in OneDrive, use Share, and set
+    "Anyone with the link" (or at least everyone in the university), then
+    replace the LINK line above and re-run:
+        .\run.ps1 python -m annotool.eval.report_numbers_m3
+        cd report ; pdflatex m3_final ; bibtex m3_final ; pdflatex m3_final ; pdflatex m3_final
+
+WHAT THE RECORDING SHOULD CONTAIN
+  Maximum 5 minutes, screen capture of the real tool. The seven steps are on
+  the "Live demo" slide of presentation/slides.pdf, and the spoken script is in
+  presentation/HOW_TO_RECORD.md:
+
+      1. .\run.ps1 menu              -> main menu, choose SAM 2
+      2. one box around an object    -> mask appears
+      3. one right-click where it leaks -> corrected (logits fed back)
+      4. 'm' on an ambiguous click   -> part vs whole (ablation A2, live)
+      5. 'u'                         -> exact undo restores the previous mask
+      6. 'a'                         -> accept; next object appears with no wait
+      7. polygon mode on a similar object -> the difference the study measured
+
+BEFORE YOU RECORD - check the screen
+  * No participant names, e-mail addresses or the ID-to-name mapping visible.
+  * Terminal scrollback shows no personal paths or credentials.
+  * COCO contains identifiable people: do not zoom on faces or single anyone
+    out (see docs/DATASET.md section 5.2).

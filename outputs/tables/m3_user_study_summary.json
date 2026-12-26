@@ -1,0 +1,255 @@
+{
+  "n_objects_logged": 172,
+  "participants": [
+    "P1",
+    "P2",
+    "P3",
+    "P4"
+  ],
+  "sets": [
+    "S3",
+    "S4"
+  ],
+  "polygon": {
+    "n_logged": 86,
+    "n_accepted": 86,
+    "n_skipped": 0,
+    "skip_rate": 0.0,
+    "time_mean_s": 24.074081395348827,
+    "time_median_s": 21.224,
+    "time_sd_s": 12.57950628154438,
+    "total_mean_s": 24.074081395348827,
+    "total_median_s": 21.224,
+    "embed_mean_s": 0.0,
+    "interactions_mean": 22.023255813953487,
+    "miou": 0.6399871936862991,
+    "miou_lo": 0.5754940295506699,
+    "miou_hi": 0.6949394788852339,
+    "median_iou": 0.7220235226437783,
+    "mbiou": 0.46450409834827716,
+    "mbiou_lo": 0.4030558788635982,
+    "mbiou_hi": 0.5185738556529005,
+    "median_boundary_iou": 0.4927764592014878,
+    "iou_ge_085_rate": 0.16279069767441862
+  },
+  "sam": {
+    "n_logged": 86,
+    "n_accepted": 86,
+    "n_skipped": 0,
+    "skip_rate": 0.0,
+    "time_mean_s": 7.549081395348837,
+    "time_median_s": 6.772,
+    "time_sd_s": 4.1253402860430555,
+    "total_mean_s": 7.614274418604652,
+    "total_median_s": 6.772,
+    "embed_mean_s": 0.06519302325581396,
+    "interactions_mean": 1.872093023255814,
+    "miou": 0.710491903769378,
+    "miou_lo": 0.6247624609991328,
+    "miou_hi": 0.7776326576239053,
+    "median_iou": 0.8060702697161037,
+    "mbiou": 0.5627140306129289,
+    "mbiou_lo": 0.47874167822151037,
+    "mbiou_hi": 0.6408984277545426,
+    "median_boundary_iou": 0.5847490385973982,
+    "iou_ge_085_rate": 0.36046511627906974
+  },
+  "speedup_interaction": {
+    "value": 3.1340815121086827,
+    "lo": 2.7558722393606074,
+    "hi": 3.5760974973958355
+  },
+  "speedup_total": {
+    "value": 3.1340815121086827,
+    "lo": 2.755608420838166,
+    "hi": 3.575992427598372
+  },
+  "speedup_mean_interaction": {
+    "value": 3.1890080573487287,
+    "lo": 2.7343058766021096,
+    "hi": 3.735654178485526
+  },
+  "wilcoxon_paired_by_object": {
+    "n_pairs": 43,
+    "median_diff": 14.3735,
+    "statistic": 0.0,
+    "p_value": 2.2737367544323206e-13
+  },
+  "wilcoxon_paired_by_object_total": {
+    "n_pairs": 43,
+    "median_diff": 14.3726,
+    "statistic": 0.0,
+    "p_value": 2.2737367544323206e-13
+  },
+  "wilcoxon_paired_by_participant": {
+    "n_pairs": 4,
+    "median_diff": 14.134500000000001,
+    "statistic": 0.0,
+    "p_value": 0.125
+  },
+  "per_participant": [
+    {
+      "participant": "P1",
+      "mode": "polygon",
+      "set": "S3",
+      "n": 21,
+      "skipped": 0,
+      "median_time_s": 21.245,
+      "median_total_s": 21.245,
+      "miou": 0.6448564746060654,
+      "mbiou": 0.5011227114125456
+    },
+    {
+      "participant": "P1",
+      "mode": "sam",
+      "set": "S4",
+      "n": 22,
+      "skipped": 0,
+      "median_time_s": 8.805,
+      "median_total_s": 8.805,
+      "miou": 0.7884773918036921,
+      "mbiou": 0.639559132653555
+    },
+    {
+      "participant": "P2",
+      "mode": "polygon",
+      "set": "S4",
+      "n": 22,
+      "skipped": 0,
+      "median_time_s": 19.835500000000003,
+      "median_total_s": 19.835500000000003,
+      "miou": 0.6631620147799352,
+      "mbiou": 0.49176223560624027
+    },
+    {
+      "participant": "P2",
+      "mode": "sam",
+      "set": "S3",
+      "n": 21,
+      "skipped": 0,
+      "median_time_s": 7.027,
+      "median_total_s": 7.027,
+      "miou": 0.6298052827244114,
+      "mbiou": 0.4915660413672117
+    },
+    {
+      "participant": "P3",
+      "mode": "polygon",
+      "set": "S4",
+      "n": 22,
+      "skipped": 0,
+      "median_time_s": 24.256999999999998,
+      "median_total_s": 24.256999999999998,
+      "miou": 0.6776454505373634,
+      "mbiou": 0.4838241838676496
+    },
+    {
+      "participant": "P3",
+      "mode": "sam",
+      "set": "S3",
+      "n": 21,
+      "skipped": 0,
+      "median_time_s": 6.574,
+      "median_total_s": 6.574,
+      "miou": 0.6745188999588765,
+      "mbiou": 0.5292995201344329
+    },
+    {
+      "participant": "P4",
+      "mode": "polygon",
+      "set": "S3",
+      "n": 21,
+      "skipped": 0,
+      "median_time_s": 19.544,
+      "median_total_s": 19.544,
+      "miou": 0.5713880215863701,
+      "mbiou": 0.37908925189822884
+    },
+    {
+      "participant": "P4",
+      "mode": "sam",
+      "set": "S4",
+      "n": 22,
+      "skipped": 0,
+      "median_time_s": 4.0835,
+      "median_total_s": 4.0837,
+      "miou": 0.7438633303698281,
+      "mbiou": 0.5856785873999607
+    }
+  ],
+  "files": {
+    "jsonl_files": [
+      "P1_polygon_practice.jsonl",
+      "P1_polygon_S3.jsonl",
+      "P1_sam_practice.jsonl",
+      "P1_sam_S4.jsonl",
+      "P2_polygon_practice.jsonl",
+      "P2_polygon_S4.jsonl",
+      "P2_sam_practice.jsonl",
+      "P2_sam_S3.jsonl",
+      "P3_polygon_practice.jsonl",
+      "P3_polygon_S4.jsonl",
+      "P3_sam_practice.jsonl",
+      "P3_sam_S3.jsonl",
+      "P4_polygon_practice.jsonl",
+      "P4_polygon_S3.jsonl",
+      "P4_sam_practice.jsonl",
+      "P4_sam_S4.jsonl"
+    ],
+    "results_files": [
+      "P1_polygon_practice_results.json",
+      "P1_polygon_S3_results.json",
+      "P1_sam_practice_results.json",
+      "P1_sam_S4_results.json",
+      "P2_polygon_practice_results.json",
+      "P2_polygon_S4_results.json",
+      "P2_sam_practice_results.json",
+      "P2_sam_S3_results.json",
+      "P3_polygon_practice_results.json",
+      "P3_polygon_S4_results.json",
+      "P3_sam_practice_results.json",
+      "P3_sam_S3_results.json",
+      "P4_polygon_practice_results.json",
+      "P4_polygon_S3_results.json",
+      "P4_sam_practice_results.json",
+      "P4_sam_S4_results.json"
+    ],
+    "missing_results": []
+  },
+  "sus": {
+    "n": 4,
+    "mean": 81.875,
+    "sd": 3.75,
+    "min": 80.0,
+    "max": 87.5,
+    "median": 80.0,
+    "per_participant": {
+      "P1": 87.5,
+      "P2": 80.0,
+      "P3": 80.0,
+      "P4": 80.0
+    }
+  },
+  "auto_eval_file": "outputs/auto_eval_m3/test/per_instance.csv",
+  "sim_vs_real": {
+    "n_sam_objects": 86,
+    "n_matched": 86,
+    "human_prompts_mean": 1.7790697674418605,
+    "human_prompts_median": 1.0,
+    "human_box_share": 0.5232558139534884,
+    "human_iou_mean": 0.710491903769378,
+    "human_biou_mean": 0.5627140306129289,
+    "sim_iou_at_budget_mean": 0.750803895678781,
+    "sim_biou_at_budget_mean": 0.6051420280713088,
+    "sim_noc_match_mean": 2.116279069767442,
+    "sim_noc_match_median": 2.0,
+    "sim_noc_failed": 0,
+    "human_iou_ge_sim_share": 0.36046511627906974,
+    "wilcoxon_iou_human_vs_sim": {
+      "n_pairs": 86,
+      "median_diff": -0.0033354368644046284,
+      "statistic": 1290.0,
+      "p_value": 0.01243226455653796
+    }
+  }
+}

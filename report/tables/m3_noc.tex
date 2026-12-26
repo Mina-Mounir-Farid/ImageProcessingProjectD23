@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Clicks needed to reach 85\% / 90\% IoU (COCO val2017 subset, test split: 350 images, 828 instances, sam2.1\_hiera\_tiny, seed 42).}
+\label{tab:m3_noc}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Method} & \textbf{n} & \textbf{NoC@85} & \textbf{NoF@85} & \textbf{NoC@90} & \textbf{NoF@90} \\
+\midrule
+SAM 2 (simulated clicks, max 20) & 828 & 4.58 & 56 (6.8\%) & 8.23 & 194 (23.4\%) \\
+\bottomrule
+\end{tabular}
+}
+\par\smallskip{\footnotesize NoF: instances that never reach the threshold (counted with the maximum number of clicks).}
+\end{table}

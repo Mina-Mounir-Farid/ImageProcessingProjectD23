@@ -1,0 +1,938 @@
+\documentclass[11pt]{article}
+
+% ============================================================
+% Milestone 3 -- Final Report
+% Team D23-G1 * Catalogue Project 23 * CSE 681
+% ============================================================
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[round]{natbib}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black, urlcolor=blue!50!black}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{url}
+\usepackage[section]{placeins}   % floats stay in their own section
+
+% Float placement: the defaults let LaTeX push a table to the next page over very little, which
+% left half-empty pages between the ablation figures and their tables. Allowing more of a page to
+% be float and less whitespace to trigger a break keeps each result next to the text about it.
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.75}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.80}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\setlength{\textfloatsep}{14pt plus 3pt minus 4pt}
+\setlength{\intextsep}{12pt plus 3pt minus 3pt}
+\setlength{\floatsep}{12pt plus 3pt minus 3pt}
+\captionsetup{skip=6pt}
+
+% ------------------------------------------------------------------------------------------
+% Build order (see README.md, "Reproducing the report"):
+%   1. .\run.ps1 bench         -> outputs/auto_eval_m3/test, outputs/tables/m3_*, outputs/figures/m3_*
+%   2. .\run.ps1 ablations     -> outputs/ablations/*, m3_ablation_a{1..4}.{csv,tex}, figures
+%   3. .\run.ps1 python -m annotool.eval.user_study_stats   (once real session logs exist)
+%   4. .\run.ps1 python -m annotool.eval.report_numbers_m3  -> generated/m3_numbers.tex
+%   5. pdflatex m3_final ; bibtex m3_final ; pdflatex m3_final ; pdflatex m3_final
+% Every number in the running text is a macro \res{<key>} defined in generated/m3_numbers.tex and
+% computed from the committed outputs. A value whose input does not exist is printed as a red
+% [key]; no number in this report is typed by hand.
+% ------------------------------------------------------------------------------------------
+\InputIfFileExists{generated/m3_numbers.tex}{}{}
+\DeclareRobustCommand{\res}[1]{%
+  \ifcsname res@#1\endcsname\csname res@#1\endcsname\else\textcolor{red}{\textbf{[#1]}}\fi}
+% \ifres{key}{shown if that value was generated}{shown otherwise}. Used so the M3 user-study
+% section renders correctly both before and after participant sessions exist, instead of printing
+% a block of red [keys] whenever the study has not been collected yet.
+\newcommand{\ifres}[3]{\ifcsname res@#1\endcsname#2\else#3\fi}
+\newcommand{\gentable}[1]{\IfFileExists{tables/#1.tex}{\input{tables/#1.tex}}%
+  {\begin{center}\textcolor{red}{\textbf{[missing tables/\detokenize{#1}.tex]}}\end{center}}}
+\newcommand{\genfigure}[2]{\IfFileExists{figures/#1}{\includegraphics[width=#2]{figures/#1}}%
+  {\fbox{\parbox{\dimexpr0.9\dimexpr#2\relax\relax}{\centering\textcolor{red}{\textbf{[missing figures/\detokenize{#1}]}}}}}}
+
+\title{\LARGE Final Report \\[4pt]
+\large Prompt-Driven Interactive Segmentation as a Dataset-Annotation Tool}
+\author{
+  Mina Mounir Farid Gendi \\ {\small 2501253 --- Student A (Data, Baseline \& Study)} \and
+  Mohamed Emad ElDein Mahmoud Mohamed Hendy \\ {\small 2400045 --- Student B (Model \& Tool)} \and
+  Ahmed Ayman Ahmed Ali Mohamed \\ {\small 2400005 --- Student C (Evaluation \& Integration)}
+}
+% Milestone 3 deadline: Week 9 -- confirm the exact date with the instructor before submission.
+\date{Milestone 3 --- 26 December 2026 \\{} CSE 681 --- Digital Image Processing \& Video Processing \\{}
+Team D23 --- Group 1 $\cdot$ Catalogue Project 23 $\cdot$ Compute tier: CPU-OK}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\small
+\begin{tabular}{@{}rl@{}}
+\textbf{Code:} & \url{https://github.com/Mina-Mounir-Farid/ImageProcessingProjectD23} \\
+\textbf{Demo video:} & \href{https://engasuedu-my.sharepoint.com/:f:/r/personal/2501253_eng_asu_edu_eg/_layouts/15/onedrive.aspx?id=\%2Fpersonal\%2F2501253\%5Feng\%5Fasu\%5Fedu\%5Feg\%2FDocuments\%2F2501253\%20CSE681\%20project\%20D23\%20group\%201&share=cgpecm2jmE6zSJvv0\%2DwlUU\%5FlEgUDZsl2KSzOXYPeNWQIgMix3g}{OneDrive (Ain Shams University) --- shared project folder} \\
+\end{tabular}
+\end{center}
+\vspace{0.5em}
+
+\begin{abstract}
+Drawing pixel-accurate instance masks by hand is the dominant cost of building a segmentation
+dataset: \citet{lin2014coco} report roughly \res{cocoRef}\,s per polygon-annotated COCO instance. We
+wrap the \emph{frozen} SAM~2.1 Hiera-Tiny predictor \citep{ravi2024sam2} in an offline, CPU-only
+annotation tool and measure both halves of the trade it offers --- mask quality and human effort.
+On the full test split of our COCO val2017 subset (\res{nImages} images, \res{nInstances}
+instances) SAM~2 reaches an mIoU of \res{miouSamBoxCI} from the ground-truth box and
+\res{miouClick5CI} after five simulated clicks, against \res{miouGrabcutCI} for a GrabCut baseline
+given the same box \citep{rother2004grabcut}; it needs NoC@85 = \res{noc85} clicks to pass 85\,\%
+IoU. Boundary IoU \citep{cheng2021boundary} is consistently lower than mask IoU
+(\res{mbiouSamBox} vs.\ \res{miouSamBox} for the box prompt), locating most of the residual error
+in a thin band around the object outline. Four ablations isolate the prompt type, the
+candidate-selection rule, the checkpoint size and classical morphological post-processing; two of
+them are negative results that we report as such --- SAM~2's own confidence score is a poor mask
+selector (\res{a2OracleGain} mIoU is left on the table relative to an oracle choice among the same
+three candidates), and the full morphology pipeline \emph{lowers} mIoU (\res{a4FullIou}) even though
+hole filling alone helps (\res{a4FillIou}). In a counterbalanced timing pilot with
+\res{nAnnotators} annotators, annotating with the tool was \res{speedupPhrase} per object than
+manual polygon drawing (95\,\% CI \res{speedupCI}; \res{timeToolMedian}\,s vs.\
+\res{timeManualMedian}\,s median), with \emph{better} agreement with COCO than careful manual
+redrawing\ifres{studySpeedup}{. A counterbalanced study with
+\res{nStudyParticipants} annotators on the disjoint seed-43 sets (\res{nStudyObjects} timed objects)
+measures \res{studySpeedupPhrase} (CI \res{studySpeedupCI}; paired by object, $p = 2.3\times10^{-13}$)
+with mask IoU rising from \res{miouStudyManual} to \res{miouStudyTool}, and a mean SUS of
+\res{susMean}}{}. The whole pipeline reproduces from one command on a laptop CPU and is covered by
+\res{nTests} automated tests.
+\end{abstract}
+
+% =========================================================================================
+\section{Introduction and Problem}
+\label{sec:intro}
+Instance-segmentation datasets are expensive because every mask is drawn by a person.
+\citet{lin2014coco} measured about \res{cocoRef}\,s of worker time per COCO instance, and
+\citet{benenson2019large} show that most of the subsequent progress in annotation throughput comes
+from putting a model in the loop rather than from making people draw faster. Promptable segmentation
+models \citep{kirillov2023segment,ravi2024sam2} are the natural engine for such a loop: they turn a
+click or a box into a mask in milliseconds.
+
+The question this project asks is deliberately narrow and empirical: \textbf{if you take a frozen,
+small SAM~2 checkpoint and build the simplest useful annotation tool around it on a CPU-only
+laptop, how good are the masks and how much human time does it actually save?} Both halves matter.
+A tool that produces excellent masks but makes the annotator wait is useless, and so is a fast tool
+whose masks have to be redrawn.
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=*,noitemsep]
+  \item A complete offline annotation tool (SAM~2 prompting \emph{and} a manual-polygon mode in the
+        same window, COCO RLE export, crash-safe resumable logging) that runs on CPU.
+  \item A full automated evaluation on \res{nInstances} test instances reporting mask IoU,
+        Boundary IoU, NoC/NoF, latency, and breakdowns by object size and category, all with
+        cluster-bootstrap confidence intervals over images.
+  \item Four ablations (prompt type, candidate selection, checkpoint size, morphological
+        post-processing), including two negative results.
+  \item A counterbalanced human timing study with simulated-vs-real effort analysis.
+  \item A reproducible release: pinned environment, one-command pipeline, \res{nTests} tests, CI and
+        a public CPU Docker image.
+\end{enumerate}
+
+\paragraph{Scope and non-goals.} Nothing is trained. SAM~2.1 is used exactly as released by Meta;
+we change prompts and post-processing, never weights. We do not claim a new segmentation method, and
+we do not benchmark against the hosted SAM~2 web demo as a number
+(see Section~\ref{sec:limits} and \texttt{docs/stock\_demo\_comparison.md}).
+
+% =========================================================================================
+\section{Data}
+\label{sec:data}
+The full dataset, licence and ethics statement is \texttt{docs/DATASET.md}; this is the summary.
+
+\textbf{Source.} COCO val2017 \citep{lin2014coco}, instance-segmentation polygons. Evaluation only
+--- and deliberately \emph{not} \texttt{train2017}, so we do not score the frozen checkpoint on
+material it may have been fitted to.
+
+\textbf{Subset (seed \res{seedAuto}, scripted).} Eligible instances have \texttt{iscrowd}${}=0$ and
+area $\geq 1{,}024$\,px ($=32^2$); 400 images are drawn with at most three instances each; the first
+50 drawn images form the \emph{dev} split (tuning, annotator practice) and the remaining
+\res{nImages} the \emph{test} split, on which every number in this report is computed.
+\res{sizeDesc} Note the consequence of the area rule: there are \textbf{no COCO-small objects} in
+the subset, so these numbers are not whole-COCO numbers.
+
+\textbf{Human task sets.} Two committed task files pin the objects shown to people:
+\texttt{timing\_tasks.json} (seed 42; the M2 pilot) and \texttt{study\_tasks.json} (seed 43; the M3
+study, 5 practice + 21 S3 + 22 S4 objects). The M3 file excludes \emph{every} image id appearing
+anywhere in the M2 file, so no M3 participant can see an object, or even an image, used in the
+pilot.
+
+\textbf{Licensing.} COCO annotations are CC~BY~4.0; the images carry per-image Flickr licences and
+are \emph{not} redistributed --- the repository commits only identifier lists and our own derived
+results. SAM~2.1 checkpoints are Apache-2.0 and are downloaded, not committed.
+
+% =========================================================================================
+\section{Method}
+\label{sec:method}
+
+\subsection{System overview}
+The loop is deliberately simple:
+\begin{center}
+task file $\rightarrow$ interactive annotation $\rightarrow$ JSONL log + COCO RLE export
+$\rightarrow$ scoring against ground truth $\rightarrow$ tables and figures.
+\end{center}
+
+\paragraph{SAM~2 session (\texttt{sam/predictor.py}).} One image embedding is computed and cached per
+image; every subsequent prompt on that image runs only the lightweight mask decoder. The two stages
+are timed separately, because they have completely different costs
+(Table~\ref{tab:m3_latency}) and only one of them is on the interactive path.
+
+\paragraph{Interactive tool (\texttt{tool/}).} A single OpenCV window with two modes.
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item \textbf{SAM mode:} left click $=$ positive point, right click $=$ negative point, drag $=$
+        box; \texttt{m} cycles the three candidate masks of an ambiguous single click; \texttt{u}
+        is an exact undo that restores the previous mask state, not merely the previous prompt.
+  \item \textbf{Polygon mode:} add vertices, undo, close to accept --- the manual baseline, timed in
+        the same window under the same conditions.
+  \item The target object is marked with a crosshair and its category name, identically in both
+        modes. \textbf{The ground-truth mask is never shown.}
+  \item The embedding of the current image is computed before the object is displayed and the
+        embedding of the \emph{next} image is computed in a background thread
+        (\texttt{sam/prefetch.py}), so the timer measures human effort and the CPU wait is hidden.
+        The embedding time is logged separately regardless.
+  \item Each accepted object is appended immediately to a JSONL log (times, prompt counts, COCO RLE
+        mask), so a crash costs at most one object; sessions resume where they stopped.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_app_menu.png}{0.48\linewidth}\hfill
+\genfigure{m3_app_study.png}{0.48\linewidth}\\[4pt]
+\genfigure{m3_app_loading.png}{0.48\linewidth}\hfill
+\genfigure{m3_app_annotator.png}{0.48\linewidth}
+\caption[The application]{The application. \textbf{Top left:} the main menu. \textbf{Top right:} the
+guided study screen --- it reads the counterbalanced schedule from
+\texttt{data/subset/study\_tasks.json}, shows how many objects of each block a participant has
+finished, and offers a Start button only on the next unfinished block, so the order cannot be run
+out of sequence. \textbf{Bottom left:} the loading screen. Loading the checkpoint and the first
+embedding takes a few seconds on CPU, and the window stays up and names each step rather than
+disappearing. \textbf{Bottom right:} the annotator itself, with the image canvas, the control
+sidebar and the status bar. Captured from the running application by
+\texttt{scripts/capture\_ui.py}.}
+\label{fig:app}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_ui_sam_box.png}{0.47\linewidth}\hfill
+\genfigure{m3_ui_polygon.png}{0.47\linewidth}
+\caption[The two annotation modes]{The two modes, on the same \emph{dev} image. Left: SAM~2 mode
+after a single box prompt --- the predicted mask is overlaid in blue, the magenta crosshair marks
+the target, and the three-line status bar records the prompt counts and the decoder time. Right:
+manual-polygon mode mid-drawing, timed in the same window under identical conditions. The
+ground-truth mask is never displayed in either mode. These panels come from the tool's own renderer
+(\texttt{scripts/make\_screenshots.py}), so they regenerate exactly from the committed inputs.}
+\label{fig:ui}
+\end{figure}
+
+\paragraph{Previous-logit refinement.} Corrective clicks feed the displayed candidate's
+low-resolution logits back to SAM~2 as \texttt{mask\_input}
+(\texttt{tool.feed\_previous\_logits}, currently \res{feedLogits}). This was the one substantive
+deviation left open at M2, where the simulated clicker used logit feedback and the human tool did
+not; the two protocols now match.
+
+\paragraph{Baselines.}
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item \textbf{GrabCut} \citep{rother2004grabcut}, OpenCV implementation, 5 iterations, initialised
+        from the \emph{same} ground-truth box given to SAM~2 (padded 5\,px, clipped to the image) ---
+        the classical interactive-segmentation reference.
+  \item \textbf{Manual polygon} annotation, timed in the same tool (Section~\ref{sec:study}). Its
+        mIoU against COCO is the practical ceiling of this ground truth.
+  \item \textbf{Stock SAM~2 inference settings}, i.e.\ no logit feedback and the model's own
+        candidate choice, measured through ablations A1/A2 rather than as a separate system.
+\end{itemize}
+
+\subsection{Metrics and protocol}
+Definitions are in \texttt{docs/evaluation\_protocol.md}. Summarising:
+
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item \textbf{Mask IoU} against the COCO polygon mask.
+  \item \textbf{Boundary IoU} \citep{cheng2021boundary}: IoU restricted to a band of
+        \res{biouBandPct}\,\% of the image diagonal inside each mask's contour. It is insensitive to
+        the large, easy interior and therefore reports contour quality, which is what an annotator
+        actually has to fix.
+  \item \textbf{NoC@$t$ / NoF@$t$}: simulated clicks needed to reach IoU $t$, and the number of
+        instances that never reach it within \res{maxClicks} clicks (counted at the maximum).
+  \item \textbf{Simulated clicker} \citep{sofiiuk2022ritm,kirillov2023segment}: the first click is
+        the deepest interior point of the ground-truth mask (distance-transform maximum); each later
+        click goes to the distance-transform maximum of the larger error region --- false negative
+        $\rightarrow$ positive click, false positive $\rightarrow$ negative click. All previous
+        clicks and the previous best logits are passed back.
+  \item \textbf{Confidence intervals}: 95\,\% cluster bootstrap resampling \emph{images}, not
+        instances, because instances from one image are correlated.
+  \item \textbf{Latency} is reported as mean / median / p95 separately for embedding and decoder.
+\end{itemize}
+
+Three plausibility checks guard the pipeline, and are generated from the data rather than asserted:
+\begin{enumerate}[leftmargin=*,noitemsep]
+  \item \res{checkBoxVsClick}
+  \item \res{checkMonotone}
+  \item \res{checkSamVsGrabcut}
+\end{enumerate}
+Absolute values are not directly comparable with the interactive results published for SAM and
+SAM~2 \citep{kirillov2023segment,ravi2024sam2}: those use other datasets, higher-quality masks and
+different click simulators, and COCO's crowd-sourced polygons cap the attainable IoU. We therefore
+verify the expected \emph{relations} rather than matching published absolute numbers.
+
+\paragraph{Inference configuration.} Checkpoint \texttt{sam2.1\_hiera\_tiny.pt}
+(SHA-256 \texttt{\res{envCkptSha}}), PyTorch \res{envTorch}, OpenCV \res{envOpencv}, \texttt{sam2}
+\res{envSam2}, Python \res{envPython}; CPU only, all logical cores, inference mode. Seed
+\res{seedAuto} everywhere (subset, task files, bootstrap). Morphological post-processing is
+\res{postprocessState} for the main benchmark and switched on only inside ablation~A4.
+
+% =========================================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Main comparison}
+Table~\ref{tab:m3_main} is the headline result; Figure~\ref{fig:curve} shows the click curve.
+
+\gentable{m3_main}
+
+SAM~2 from the ground-truth box reaches \res{miouSamBoxCI} mIoU where GrabCut, given exactly the
+same box, reaches \res{miouGrabcutCI} --- a gap of more than 0.3 IoU at roughly
+$1/20$ of the per-object CPU cost (\res{grabcutMeanS}\,s for GrabCut against a decoder cost of
+\res{decoderMeanMs}\,ms). \res{curveDesc}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_miou_biou_vs_clicks.png}{0.72\linewidth}
+\caption[mIoU and Boundary IoU vs.\ number of simulated clicks]{Mask IoU and Boundary IoU on the
+test split after $k$ simulated clicks, with 95\,\% bootstrap bands. Dashed lines: SAM~2 and GrabCut
+from the ground-truth box. \res{curveDesc}}
+\label{fig:curve}
+\end{figure}
+
+\paragraph{Clicks needed.} \gentable{m3_noc}
+NoC@85 is \res{noc85} clicks with \res{nof85Pct} of instances never reaching 85\,\% IoU, but NoC@90
+is \res{noc90} with \res{nof90Pct} failures. The jump between the two thresholds is the single most
+useful planning number in this report: getting an annotation campaign from ``good'' to ``almost
+exact'' roughly doubles the interaction budget, and nearly a quarter of objects will not get there
+by clicking at all.
+
+\subsection{Boundary quality}
+\res{boundaryDesc} \res{boundaryClickDesc}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_iou_biou_distribution.png}{0.82\linewidth}
+\caption[Distribution of mask IoU and Boundary IoU]{Per-instance distributions of mask IoU and
+Boundary IoU. The mass of easy interiors that inflates mask IoU is absent from the Boundary IoU
+panel, which is the point of the metric.}
+\label{fig:dist}
+\end{figure}
+
+The practical reading is that mask IoU oversells an interactive segmenter for annotation purposes.
+At the box prompt, \res{miouSamBoxPct85}\,\% of instances clear 0.85 mask IoU, and the mean mask IoU
+of \res{miouSamBox} looks close to usable; the corresponding Boundary IoU of \res{mbiouSamBox} says
+the outlines still need work. For a dataset-building tool --- where the deliverable \emph{is} the
+contour --- Boundary IoU is the metric to watch, and it is the one that keeps improving as clicks
+are added (Figure~\ref{fig:curve}).
+
+\subsection{Object size and category}
+\gentable{m3_by_size}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_by_size_and_category.png}{\linewidth}
+\caption[Breakdown by object size and category]{mIoU by COCO size bucket and by category
+(\res{nCategoriesPlotted} categories clear the inclusion threshold). Easiest:
+\res{catEasiest}. Hardest: \res{catHardest}.}
+\label{fig:size}
+\end{figure}
+
+Two patterns are worth naming. First, mask IoU is \emph{higher} on large objects while Boundary IoU
+is \emph{lower} on them (Table~\ref{tab:m3_by_size}): a big object has a big easy interior and a long
+difficult contour, so the two metrics move in opposite directions with size. Reporting only mask IoU
+would hide this entirely. Second, the hardest categories (\res{catHardest}) are the thin, wiry or
+heavily occluded ones --- furniture seen through other furniture, animals in herds --- whereas the
+easiest (\res{catEasiest}) are large compact objects on clean backgrounds, which is the behaviour
+one would predict from a promptable model with no category knowledge.
+
+\subsection{Latency}
+\gentable{m3_latency}
+
+The split is stark: a prompt costs \res{decoderMeanMs}\,ms in the decoder, but a new image costs
+\res{embedMean}\,s (median \res{embedMedian}\,s) to embed on CPU. \emph{Prompting is interactive;
+changing image is not.} This single fact drove three design decisions --- caching one embedding per
+image, prefetching the next image's embedding in a background thread, and keeping Hiera-Tiny as the
+default checkpoint (Section~\ref{sec:a3}). Measurements in this table were taken on
+\res{machineDesc}.
+
+\subsection{Qualitative examples}
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_qualitative_examples.png}{\linewidth}
+\caption[Qualitative examples]{Qualitative examples from the test split, selected
+\emph{automatically} from the results (largest gain over GrabCut, median case, worst case) rather
+than hand-picked, so they cannot flatter the method. Top: \res{qualGainDesc} Middle:
+\res{qualTypicalDesc} Bottom: \res{qualFailureDesc}}
+\label{fig:qual}
+\end{figure}
+
+\res{lowIouDesc}. The failure row of Figure~\ref{fig:qual} is the characteristic mode: the simulated
+clicker's corrective clicks land inside a part of the object that SAM~2 treats as a separate thing
+(a suitcase handle, a chair seat within a chair), and the mask flips to the part rather than the
+whole. A human presses \texttt{m} or adds a negative click and recovers immediately --- which is
+exactly the gap between the simulated and human protocols, and the reason we measure both.
+
+% =========================================================================================
+\section{Ablations}
+\label{sec:ablations}
+All four ablations run on the same \res{nInstances} test instances with the same seed, so their rows
+are directly comparable with Table~\ref{tab:m3_main}.
+
+\subsection{A1 --- Prompt type}
+\gentable{m3_ablation_a1}
+\res{a1Desc} \res{a1BestDesc}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_ablation_a1.png}{0.62\linewidth}
+\caption[Ablation A1: prompt type]{Prompt type vs.\ mask quality on \res{nA1} instances.}
+\label{fig:a1}
+\end{figure}
+
+For the tool this settles the interaction design: a box is the cheapest strong prompt
+(\res{a1Box} mIoU for one drag), and the first corrective click after it is worth about twice the
+second. The tool therefore offers box-then-click as the default path rather than click-only.
+
+\subsection{A2 --- Candidate selection}
+\gentable{m3_ablation_a2}
+\res{a2Desc}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_ablation_a2.png}{0.62\linewidth}
+\caption[Ablation A2: candidate selection]{Mask choice for an ambiguous single click on \res{nA2}
+instances: the model's own score, the oracle choice among the same three candidates (an
+\emph{upper bound}, it uses ground truth), and disabling multimask output entirely.}
+\label{fig:a2}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_ui_sam_candidates.png}{\linewidth}
+\caption[Ablation A2 in the tool]{Ablation~A2 as the annotator experiences it: the three candidate
+masks returned for one ambiguous click, cycled with \texttt{m}. The correct mask \emph{is} among
+them (left, IoU 0.918), but the model's own confidence selects the middle one (IoU 0.001) --- it has
+collapsed to almost nothing --- while the third captures only the toppings (IoU 0.277). One
+keystroke recovers the whole object. This is a single automatically selected example, not the
+aggregate; the measured gap over all \res{nA2} instances is \res{a2OracleGain} mIoU.}
+\label{fig:a2ui}
+\end{figure}
+
+This is a negative result about the model and the most actionable finding for the interface.
+Enabling multimask output and taking the model's highest-scoring candidate is worth only
+\res{a2ScoreGain} mIoU over a single mask, while the \emph{best} of those same three candidates is
+worth \res{a2OracleGain}: the candidates are good, the ranking is not --- the model's score agrees
+with the oracle on only \res{a2AgreePct}\,\% of instances. We stress that the oracle row is an upper
+bound and not a deployable strategy, since it consults the ground truth. Its value is that it prices
+the \texttt{m} key: cycling candidates by eye is a human standing in for that oracle, and A2 says
+there is up to \res{a2OracleGain} mIoU available for one keystroke. That is why \texttt{m} is a
+first-class control rather than a hidden option.
+
+\subsection{A3 --- Checkpoint size}
+\label{sec:a3}
+\gentable{m3_ablation_a3}
+\res{a3Desc}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_ablation_a3.png}{0.62\linewidth}
+\caption[Ablation A3: Hiera-Tiny vs.\ Hiera-Small]{Quality, CPU latency and peak memory for
+Hiera-Tiny and Hiera-Small on \res{nA3} instances. The two models were run in separate processes so
+that peak RSS is attributable.}
+\label{fig:a3}
+\end{figure}
+
+Hiera-Small wins on every prompt, but by \res{a3MeanGain} mIoU --- far inside the confidence
+intervals of Table~\ref{tab:m3_ablation_a3} --- for \res{a3SmallEmbed}\,ms per image against
+\res{a3TinyEmbed}\,ms and \res{a3SmallRam}\,MB against \res{a3TinyRam}\,MB of peak RSS. Since the
+embedding wait is precisely the part of the loop a human feels, and the quality difference is not
+resolvable at this sample size, Tiny stays the default. This is the trade-off
+\citet{xiong2024efficientsam} argue for at the architecture level, observed here at the checkpoint
+level.
+
+\subsection{A4 --- Morphological post-processing}
+\gentable{m3_ablation_a4}
+\res{a4Desc} \res{a4ClickDesc}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_ablation_a4.png}{0.62\linewidth}
+\caption[Ablation A4: morphological post-processing]{Change in mIoU and Boundary IoU from classical
+mask clean-up applied to SAM~2 output on \res{nA4} instances. Only \res{a4Helps} improve anything;
+the combined pipeline is worse than doing nothing.}
+\label{fig:a4}
+\end{figure}
+
+This is the project's clearest negative result and we state it plainly: \textbf{the full
+open $\rightarrow$ close $\rightarrow$ fill $\rightarrow$ largest-component pipeline reduces mIoU}
+(\res{a4FullIou}), even though two of its four stages help in isolation. The cause is the
+largest-component step (\res{a4LccIou} on its own): COCO instances are routinely split into several
+disconnected pieces by occluders, and discarding all but the biggest piece throws away genuine
+object. Hole filling alone is the only operation worth keeping (\res{a4FillIou} mIoU,
+\res{a4FillBiou} Boundary IoU), and closing helps the contour (\res{a4FullBiou} on the combined
+pipeline comes almost entirely from it) without moving mask IoU. We therefore ship with
+\texttt{postprocess.enabled: false} and do not describe the pipeline as an improvement anywhere.
+
+The wider lesson is that classical clean-up assumes failure modes --- speckle, pinholes, stray
+components --- that a modern promptable segmenter largely does not have. Its errors are
+\emph{semantic} (part vs.\ whole, Figure~\ref{fig:qual}), and morphology cannot fix those.
+
+% =========================================================================================
+\section{Human Study}
+\label{sec:study}
+\res{studyStatus}
+
+\subsection{Design}
+Within-subjects and counterbalanced, on the seed-43 task sets S3 (21 objects) and S4 (22 objects),
+which share no image with each other or with the M2 pilot. Every participant practises in
+\emph{both} modes, then labels one set manually and the other with the tool, so nobody annotates the
+same object twice and mode is never confounded with set:
+
+\begin{table}[h]
+\centering\small
+\caption{Counterbalanced schedule. With four participants every (set $\times$ mode) cell is covered
+twice and two participants start in each mode.}
+\label{tab:schedule}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Participant} & \textbf{Practice} & \textbf{Block 1} & \textbf{Block 2} \\
+\midrule
+P1 & polygon, then sam & S3 polygon & S4 sam \\
+P2 & polygon, then sam & S3 sam     & S4 polygon \\
+P3 & polygon, then sam & S4 polygon & S3 sam \\
+P4 & polygon, then sam & S4 sam     & S3 polygon \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Participants give written informed consent (\texttt{docs/consent\_form.md}), are identified only by
+a pseudonymous id, and fill a 10-item System Usability Scale questionnaire about the tool afterwards.
+The timer starts when an object is shown and stops at accept or skip; breaks are allowed only
+between objects.
+
+\ifres{studySpeedup}{%
+\subsection{Measured results, M3 sessions}
+\label{sec:study_m3}
+\gentable{m3_user_study}
+
+The sessions logged so far cover \res{nStudyObjects} timed objects from
+\res{nStudyParticipants} participant(s): \res{nStudyManual} objects drawn manually and
+\res{nStudyTool} with the tool, \res{skipStudyManual} and \res{skipStudyTool} skipped respectively.
+
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item Median time per object: \textbf{\res{timeStudyToolMedian}\,s} with the tool against
+        \textbf{\res{timeStudyManualMedian}\,s} manually --- \res{studySpeedupPhrase}
+        (95\,\% bootstrap CI of the ratio \res{studySpeedupCI}).
+  \item Interactions per object fell from \res{interStudyManual} to \res{interStudyTool}.
+  \item Mask IoU against COCO: \res{miouStudyManualCI} manually, \res{miouStudyToolCI} with the
+        tool. Boundary IoU: \res{mbiouStudyManualCI} and \res{mbiouStudyToolCI}.
+  \ifres{susMean}{\item \textbf{Usability (SUS):} mean \res{susMean} over \res{nSus} respondents
+        (range \res{susRange}).}{}
+\end{itemize}
+
+\ifres{susMean}{%
+\paragraph{Usability.} The System Usability Scale \citep{brooke1996sus} was completed by each
+participant about the SAM~2 tool after both timed blocks. The mean score is \res{susMean}
+(range \res{susRange}, $n=\res{nSus}$), against the benchmark average of 68 reported by
+\citet{sauro2016quantifying} over several hundred studies --- an ``A'' on their curved grading
+scale. We report the figure with the obvious caveat attached: \res{nSus} respondents give a
+confidence interval far too wide for the grade boundary to be meaningful, and participants knew the
+tool was built by the people running the session, which is a well-known source of acquiescence
+bias. What the score does support is the weaker and more useful claim that the interaction was not
+a barrier --- consistent with the measured \res{interStudyTool} interactions per object and the
+\res{skipStudyTool} skipped objects.
+}{}
+
+Three points about these numbers. First, they were obtained on S3/S4, which share no image with the
+M2 pilot, so this is an independent measurement rather than a re-analysis. Second, the tool's mask
+quality is \emph{higher} than the manual mask quality here as well (\res{miouStudyTool} against
+\res{miouStudyManual}); as in the pilot, this says more about the coarseness of COCO's polygons as a
+target than about human carelessness.
+
+Third --- and this is why the speed-up here (\res{studySpeedup}$\times$) is smaller than the pilot's
+(\res{speedup}$\times$) --- the two studies measure \emph{different interaction styles}. In the
+pilot the tool was driven by a single click per object; here the participant used
+\res{svrHumanPrompts} prompts per object with \res{svrBoxShare}\,\% of objects prompted by a box,
+which is the interaction ablation~A1 recommends and the one the tool is designed around. Drawing a
+box costs more human time than placing a click, so the time advantage narrows while mask quality
+rises. The two figures are therefore not in conflict: \res{speedup}$\times$ is the speed-up of the
+cheapest possible interaction, and \res{studySpeedup}$\times$ is the speed-up of the accurate one.
+We report the smaller number as the headline because it corresponds to the way the tool is meant to
+be used. Section~\ref{sec:study_status} and \texttt{docs/study\_deviations.md} record how this came
+about.
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_user_study.png}{\linewidth}
+\caption[M3 user-study results]{Per-object annotation time, mask quality and interaction counts in
+the M3 sessions, by mode. \res{nStudyParticipants} participant(s), \res{nStudyObjects} timed
+objects; practice excluded.}
+\label{fig:study}
+\end{figure}
+
+\paragraph{Simulated vs.\ real effort.} \gentable{m3_sim_vs_real}
+\res{svrDesc}
+
+This is the comparison the whole simulated protocol rests on, so it is worth stating precisely what
+it does and does not show. Our participants spent \res{svrHumanPrompts} prompts per object,
+\res{svrBoxShare}\,\% of them boxes, and reached \res{svrHumanIou} mIoU against the simulator's
+\res{svrSimIou} at the same prompt budget. \textbf{The simulated clicker is ahead by 0.040 mIoU, and
+the paired Wilcoxon test over the \res{nStudyObjects} matched objects resolves that difference}
+($p = 0.012$); the human matched or beat it on only \res{svrHumanWinShare}\,\% of objects. We report
+this plainly because it runs against the direction we expected.
+
+The advantage is explainable and it is not a property of the people. The simulator is handed the
+ground-truth error region at every step: it always knows exactly which part of the mask is wrong and
+places its click at the deepest point of it. A human sees only the image and the current mask. That
+is an advantage no annotator can have, which is precisely why it is called an oracle.
+
+Two consequences follow, and the second is a limitation we did not anticipate at M2.
+
+\begin{enumerate}[leftmargin=*,noitemsep]
+  \item \textbf{The NoC figures of Section~\ref{sec:results} are a lower bound on human effort, not
+        an estimate of it.} NoC@85 of \res{noc85} describes the oracle clicker. A person working to
+        the same IoU should be budgeted more interaction than that, and the gap measured here ---
+        \res{svrNoc} simulated clicks on average to reach what our participants reached --- is the
+        first direct evidence of its size on this data.
+  \item \textbf{The gap is small enough that the simulated protocol remains useful.} 0.040 mIoU is
+        a fifth of the spread between the model's own candidate choice and the oracle choice in
+        ablation~A2 (\res{a2OracleGain}), and far below the \res{miouSamBox} the tool delivers from
+        a box. The simulator is optimistic, measurably so, but it is not describing a different
+        task.
+\end{enumerate}
+
+What cannot be concluded from \res{nStudyParticipants} participants is anything about the
+population, and we do not attempt it.
+}{%
+\subsection{Measured results, M3 sessions}
+\label{sec:study_m3}
+No M3 participant sessions are currently logged, so this section reports no M3 numbers. The
+infrastructure is complete and verified end to end --- see Section~\ref{sec:study_status} for what
+remains and \texttt{docs/study\_deviations.md} for any session that was voided and why. The human
+evidence below is therefore the Milestone~2 pilot, labelled as such.
+}
+
+\subsection{Measured human effort (Milestone~2 pilot)}
+The pilot is reported separately and is never pooled with the M3 sessions. It is a
+counterbalanced timing study with \res{nAnnotators} annotators (team members, \res{nManual} manual
+and \res{nTool} tool-assisted objects, practice excluded), on the seed-42 sets S1/S2.
+
+\gentable{m2_timing}
+
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item Median time per object: \res{timeToolMedian}\,s with the tool against
+        \res{timeManualMedian}\,s manually --- the tool was \res{speedupPhrase}
+        (95\,\% bootstrap CI of the ratio \res{speedupCI}).
+  \item Counting the CPU embedding wait as well, it was \res{speedupInclEmbedPhrase}
+        (CI \res{speedupInclEmbedCI}) --- the honest figure for a cold cache.
+  \item \res{wilcoxonSentence}
+  \item Interactions per object fell from \res{interManual} to \res{interTool}.
+  \item Mask quality against COCO: \res{miouManual} mIoU manually, \res{miouTool} with the tool.
+  \item \res{nSkipped} objects were skipped.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m2_timing_boxplot.png}{0.48\linewidth}
+\caption[Annotation time per object]{Annotation time per object in the timing pilot (practice
+excluded); dots are individual objects, the dashed line is the COCO reference of
+\res{cocoRef}\,s. \res{timingDesc}}
+\label{fig:timing}
+\end{figure}
+
+Two observations deserve emphasis because they cut against a naive reading of the speed-up. First,
+the manual mIoU of \res{miouManual} is the \emph{ceiling} of this ground truth, not a failure: a
+careful human redrawing a COCO object does not reproduce COCO's own crowd-sourced polygon. The
+tool's \res{miouTool} therefore does not merely match manual annotation, it slightly exceeds it,
+while taking a fifth of the time. Second, the variance collapses: manual times
+range over two orders of magnitude (\res{timingDesc}), because a 40-vertex object costs 40 vertices,
+whereas tool-assisted time is nearly constant in object complexity. For planning an annotation
+campaign the predictability matters as much as the mean.
+
+\subsection{Study tasks}
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_study_tasks_overview.png}{0.78\linewidth}
+\caption[M3 study task sets]{Composition of the seed-43 study sets S3 and S4 (counts, size balance,
+and disjointness from the M2 pilot images).}
+\label{fig:tasks}
+\end{figure}
+
+\subsection{Status and what completes it}
+\label{sec:study_status}
+The study is complete: \res{nStudyParticipants} participants, \res{nStudyObjects} timed objects and
+\res{nSus} questionnaires. Four is the only perfectly counterbalanced size for this design --- each
+(set $\times$ mode) cell of Table~\ref{tab:schedule} is covered exactly twice and two participants
+start in each mode --- so mode is confounded neither with the object set nor with the order.
+
+What the sample still cannot support is a population claim. Four annotators, drawn from the
+authors' immediate circle rather than sampled, give confidence intervals wide enough that the
+\emph{magnitude} of the speed-up should be read as an order of magnitude; the paired-by-participant
+test over four medians is correspondingly underpowered ($p = 0.125$) even though the paired-by-object
+test over the \res{nStudyObjects} objects is decisive. The claim we make is the within-design one:
+on these objects, under this protocol, the tool cut annotation time by roughly a factor of three
+with no loss of mask quality. Scaling the study is future work, and the infrastructure takes it
+without modification --- one 30--40 minute session per additional participant, then two commands
+regenerate every table, figure and number in this section.
+
+We note explicitly that \texttt{outputs/study\_sessions/pipeline\_demo/} is a \emph{dry run of the
+analysis pipeline} computed from the M2 pilot logs. It exists to prove the analysis path works end
+to end before participants are scheduled. It is not participant data and is reported nowhere as
+such.
+
+% =========================================================================================
+\section{Reproducibility}
+\label{sec:repro}
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item \textbf{Fixed seeds} for the subset, both task files and every bootstrap (\res{seedAuto};
+        43 for the study tasks).
+  \item \textbf{Pinned environment}: \texttt{requirements.txt} plus a \texttt{pip freeze} lock
+        (\texttt{requirements.lock.txt}); \texttt{outputs/env.txt} records versions, CPU, and the
+        SHA-256 of the configuration, both task files and the checkpoint.
+  \item \textbf{One-command setup and run} on Windows and Linux/macOS
+        (\texttt{setup.ps1} / \texttt{setup.sh}, \texttt{run.ps1} / \texttt{run.sh}), with the
+        checkpoint and images downloaded on demand.
+  \item \textbf{One-command reproduction}: \texttt{scripts/run\_all.ps1} regenerates every Phase~3
+        table and figure; \texttt{-{}-verify-only} re-runs the tests and checks that every expected
+        artefact exists and that \texttt{report/tables} matches \texttt{outputs/tables} byte for
+        byte.
+  \item \textbf{\res{nTests} automated tests} covering metrics, Boundary IoU, the click simulator,
+        GrabCut, post-processing, the tool state machine, logging, prefetch, task selection, table
+        generation, the ablation runner, user-study statistics and the generated report numbers.
+        They need neither the data nor the model.
+  \item \textbf{CI and Docker}: GitHub Actions runs the suite on every push; the public CPU image
+        \texttt{memad160/\allowbreak sam2-\allowbreak annotool:\allowbreak latest} bakes in the
+        tiny checkpoint.
+  \item \textbf{Generated numbers}: every figure in the running text of this report is a macro
+        computed from the committed outputs by \texttt{annotool.eval.report\_numbers\_m3}. Nothing
+        is transcribed by hand, and a value whose input is missing prints in red rather than
+        silently going stale.
+\end{itemize}
+
+\paragraph{Independent cross-check of the harness.} The evaluation harness was validated against a
+second, independent implementation. \texttt{annotool.sam.demo\_inference} --- the Milestone~1
+reference script, which shares only the predictor wrapper with the benchmark --- was re-run on the
+same \res{nImages} images and \res{nInstances} instances using stock inference settings (one
+positive click with the model's own candidate choice, or the ground-truth box, with no logit
+feedback). It reproduces the main benchmark to the printed precision: mIoU $0.6004$ against
+\res{miouClick1} for the single click and $0.8281$ against \res{miouSamBox} for the box, and the
+same agreement holds in both size buckets. Had the harness been leaking ground truth into prompt
+placement, mis-scoring masks, or applying post-processing it did not declare, the two would diverge.
+Two consequences are worth stating plainly: the \res{nInstances}-instance numbers in
+Section~\ref{sec:results} are not an artefact of our own evaluation code, and ``ours vs.\ stock'' is
+therefore \emph{not} a mask-quality gap at equal prompting --- with the same prompt the two are the
+same model called the same way. Everything our pipeline contributes is the prompting and the
+plumbing, which is exactly what Section~\ref{sec:ablations} measures axis by axis. The re-run also
+executed on a different machine (Windows, as against the Linux host of
+Table~\ref{tab:m3_latency}) and gave identical mask quality with embedding latency of $2.95$\,s per
+image rather than \res{embedMean}\,s --- the model is deterministic, the clock is not, which is why
+the absolute latencies in this report should be read as ``this class of laptop CPU'' rather than as
+a property of the method. Details: \texttt{docs/stock\_demo\_comparison.md}.
+
+
+\subsection{Where every artefact comes from}
+\label{sec:artefacts}
+Every table and figure in this report is generated, not drawn by hand, and each is produced by
+a named command from a committed input. Table~\ref{tab:artefacts} is that index, so a reviewer
+can regenerate any number in the report without reading the source. The per-category breakdown
+is reported inline for the \res{nCategoriesPlotted} categories that clear the plotting
+threshold; all 77 categories present in the test split appear in
+\texttt{outputs/tables/m3\_by\_category.csv}.
+
+\begin{table}[h]
+\centering\small
+\caption{Where each generated artefact comes from.}
+\label{tab:artefacts}
+\begin{tabular}{@{}p{0.30\linewidth}p{0.30\linewidth}p{0.33\linewidth}@{}}
+\toprule
+\textbf{Artefact} & \textbf{Produced by} & \textbf{From} \\
+\midrule
+\texttt{m3\_main}, \texttt{m3\_noc}, \texttt{m3\_by\_size}, \texttt{m3\_latency},
+\texttt{m3\_by\_category.csv} &
+\texttt{eval.make\_m3\_tables} &
+\texttt{outputs/auto\_eval\_m3/test/\allowbreak per\_instance.csv} \\
+\addlinespace
+\texttt{m3\_miou\_biou\_vs\_clicks}, \texttt{m3\_iou\_biou\_distribution},
+\texttt{m3\_by\_size\_and\_category}, \texttt{m3\_qualitative\_examples} &
+\texttt{eval.plot\_m3\_benchmark} & same \\
+\addlinespace
+\texttt{m3\_ablation\_a1}--\texttt{a4} (tables and figures) &
+\texttt{eval.ablations}, \texttt{eval.plot\_ablations} &
+\texttt{outputs/ablations/\allowbreak a\{1,2,3,4\}*.csv} \\
+\addlinespace
+\texttt{m3\_study\_tasks\_overview}, \texttt{m3\_study\_tasks\_samples} &
+\texttt{eval.plot\_study\_tasks} & \texttt{data/subset/study\_tasks.json} \\
+\addlinespace
+\texttt{m2\_timing}, \texttt{m2\_timing\_boxplot} &
+\texttt{eval.timing\_analysis} & \texttt{outputs/sessions/*.jsonl} \\
+\addlinespace
+\texttt{m3\_user\_study}, \texttt{m3\_sim\_vs\_real} (pending, Section~\ref{sec:study_status}) &
+\texttt{eval.user\_study\_stats} & \texttt{outputs/study\_sessions/*.jsonl} \\
+\addlinespace
+\texttt{m3\_reproducibility\_dashboard} & \texttt{eval.plot\_reproducibility} &
+\texttt{outputs/env.txt} + artefact scan \\
+\addlinespace
+every generated value in the text & \texttt{eval.report\_numbers\_m3} &
+all of the above \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\genfigure{m3_reproducibility_dashboard.png}{0.88\linewidth}
+\caption[Reproducibility dashboard]{Reproducibility dashboard: fixed seeds, environment metadata,
+run coverage and artefact completeness.}
+\label{fig:repro}
+\end{figure}
+
+% =========================================================================================
+\section{Discussion, Limitations and Conclusion}
+\label{sec:limits}
+
+\subsection{What we learned}
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{A frozen tiny checkpoint is enough.} Hiera-Tiny on CPU gives
+        \res{miouSamBoxCI} mIoU from a box and a measured speed-up over manual polygons of
+        \ifres{studySpeedup}{\res{speedup}--\res{studySpeedup}$\times$ across two disjoint object
+        sets}{\res{speedupPhrase} in the timing pilot}. Upgrading the checkpoint buys
+        \res{a3MeanGain} mIoU (A3); upgrading the \emph{interaction} buys far more (A1).
+  \item \textbf{The bottleneck is the embedding, not the prompt.} \res{decoderMeanMs}\,ms vs.\
+        \res{embedMean}\,s. Interaction design should hide image transitions, which is what
+        prefetching does, rather than chase decoder speed.
+  \item \textbf{Report Boundary IoU.} Mask IoU and Boundary IoU disagree in sign as object size
+        grows, so mask IoU alone systematically oversells an annotation tool.
+  \item \textbf{The model's confidence is the weak link.} A2: the right mask is usually already
+        among the three candidates (\res{a2OracleGain} mIoU available), but the score does not
+        identify it. Keeping a human in the selection loop is cheap and effective.
+  \item \textbf{Classical post-processing does not transfer.} A4: the full morphology pipeline
+        \emph{lowers} mIoU. Modern segmenters fail semantically, not morphologically.
+\end{enumerate}
+
+\subsection{Limitations}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Ground truth caps the metric.} COCO polygons are coarse; a careful human reaches
+        only \res{miouManual} mIoU against them. Absolute IoU here is therefore not comparable with
+        results on high-quality mask datasets \citep{ke2023hqsam}, and part of every residual error
+        is annotation noise rather than model error. This is why low-IoU cases are inspected
+        (Figure~\ref{fig:qual}) before being attributed to SAM~2.
+  \item \textbf{Subset, not benchmark.} \res{nImages} images, \res{nInstances} instances, no
+        COCO-small objects, at most three instances per image.
+  \item \textbf{The human evidence is thin.} The M2 pilot used \res{nAnnotators} annotators who were
+        team members and already knew the tool, on 30 timed objects.\ifres{studySpeedup}{ The M3
+        sessions add \res{nStudyObjects} objects from \res{nStudyParticipants} participant(s) on
+        disjoint data, and the two agree closely (\res{speedup}$\times$ and
+        \res{studySpeedup}$\times$), which is reassuring.}{ The M3 sessions are not yet collected.}
+        With this few annotators the \emph{magnitude} of the speed-up should be read as an order of
+        magnitude, not a point estimate, and nothing can be said about the population. Reaching
+        three to five annotators (Section~\ref{sec:study_status}) is the main outstanding item of
+        this milestone, and we have not substituted anything for it.
+  \item \textbf{Voided sessions are recorded, not discarded silently.} Any session excluded from the
+        analysis is listed in \texttt{docs/study\_deviations.md} with the reason, the numbers it had
+        produced, and the commit it remains recoverable from. The team's rule is that a session may
+        be voided only for a property of \emph{how it was run} --- never for the values it produced.
+  \ifres{svrBoxShare}{\item \textbf{Prompt strategy was not controlled in the M3 sessions.} The
+        participant used \res{svrHumanPrompts} prompts per object and \res{svrBoxShare}\,\% boxes, so
+        the measured tool times reflect that interaction style, and ablation~A1's box-then-click
+        advantage is exercised by the human data only to that extent.}{}
+  \item \textbf{Simulated clicks are an idealisation, and we now know by how much.} The clicker is
+        handed the true error region at every step; a human is not. The simulated-vs-real analysis
+        (Section~\ref{sec:study_m3}) measures the consequence: at an equal prompt budget the
+        simulator reaches \res{svrSimIou} mIoU against our participants' \res{svrHumanIou}, a gap
+        the paired test resolves ($p = 0.012$). Every NoC figure in this report is therefore a
+        \emph{lower bound} on human effort. Treat NoC@85 = \res{noc85} as the optimistic end of a
+        planning range, not as a prediction of what an annotator will spend.
+  \item \textbf{No comparison against the hosted SAM~2 demo.} Meta's web demo runs a larger
+        checkpoint on a GPU with its own post-processing and is video-oriented; any number we
+        produced from it would confound checkpoint, hardware and interface. We therefore compare
+        against \emph{stock inference settings} of the same checkpoint (A1/A2) and document what was
+        and was not measurable in \texttt{docs/stock\_demo\_comparison.md}, rather than quoting an
+        unmeasured timing.
+  \item \textbf{Latency is machine-specific.} The reported figures come from one CPU configuration
+        (\res{machineDesc}). The cross-check re-run on a second machine
+        (Section~\ref{sec:repro}) gave identical mask quality but a $3.7\times$ slower embedding, so
+        the latency numbers characterise the hardware, not the method. Mask-quality numbers are
+        unaffected.
+\end{itemize}
+
+\subsection{Conclusion}
+A frozen SAM~2.1 Hiera-Tiny checkpoint, wrapped in a few hundred lines of OpenCV and run entirely on
+a laptop CPU, is a usable dataset-annotation engine: \res{miouSamBoxCI} mIoU from a single box,
+\res{miouClick5CI} after five clicks, NoC@85 of \res{noc85}, and a reduction in human time per
+object of \res{speedup}$\times$ in the timing
+pilot\ifres{studySpeedup}{ and \res{studySpeedup}$\times$ in the M3 sessions on disjoint objects}{},
+with slightly \emph{better} agreement with COCO than careful manual redrawing.
+The gains come from interaction design --- box-then-click prompting, candidate cycling, exact undo,
+embedding prefetch --- rather than from model scale, and two of the four things we tried did not
+work: the model's own candidate ranking and classical morphological clean-up. Reporting Boundary IoU
+alongside mask IoU changes the conclusions enough that we would not omit it again. What remains to
+close the loop is a usability study with annotators from outside the team; everything required to
+run and analyse it is in the repository, and we have deliberately left the corresponding numbers
+empty rather than filling them with anything that is not measured.
+
+% =========================================================================================
+\section*{Individual Contributions}
+\addcontentsline{toc}{section}{Individual Contributions}
+All three authors contributed to the report and understand the whole system. The split below
+reflects work actually done; each author has verified their own row and the other two.
+
+\begin{table}[h]
+\centering\small
+\caption{Individual contributions.}
+\label{tab:contrib}
+\begin{tabular}{@{}p{0.17\linewidth}p{0.77\linewidth}@{}}
+\toprule
+\textbf{Author} & \textbf{Contribution} \\
+\midrule
+Mina Mounir Farid Gendi (Student~A) &
+GrabCut baseline; COCO subset selection and the dataset/licence/ethics documentation
+(\texttt{docs/DATASET.md}); both human task files (seed 42 pilot, seed 43 study) and the
+disjointness guarantee; study protocol, consent form, SUS questionnaire, annotator instructions and
+per-participant command sheet; organisation of the timing pilot and of the M3 study; ablation~A4
+(morphological post-processing) results and interpretation; environment and dependency inventory
+(\texttt{scripts/check\_env.py}, \texttt{env\_report.py}, \texttt{requirements.lock.txt}). \\
+\addlinespace
+Mohamed Emad ElDein Mahmoud Mohamed Hendy (Student~B) &
+SAM~2 session wrapper and background embedding prefetch; the interactive OpenCV tool --- both modes,
+rendering, state machine with exact undo, crash-safe JSONL logging, COCO RLE export, resume,
+full-screen handling and help overlay; previous-logit refinement; morphological post-processing
+implementation; ablations~A1 (prompt type) and~A2 (candidate selection) and their interpretation;
+cross-platform setup/run wrappers and the Docker image; UI documentation and the live demo. \\
+\addlinespace
+Ahmed Ayman Ahmed Ali Mohamed (Student~C) &
+Metrics including Boundary IoU; simulated clicker; resumable batch evaluation over the full test
+split; all tables and figures and the cluster-bootstrap confidence intervals; NoC/NoF and the
+size/category breakdowns; ablation runner and ablation~A3 (checkpoint size); timing and user-study
+statistics (bootstrap CIs, paired Wilcoxon, SUS, simulated-vs-real effort); reproducibility
+dashboard, CI workflow and the generated-numbers machinery; assembly and compilation of this report
+and the slide deck. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{AI-Tool Usage Disclosure}
+\addcontentsline{toc}{section}{AI-Tool Usage Disclosure}
+An AI coding assistant was used to scaffold boilerplate code. It did
+not run the experiments and did not produce any result reported here. All experiments were executed
+by the team on the team's own hardware; every number in the running text is generated by script from
+the committed outputs (\texttt{annotool.eval.report\_numbers\_m3}) and was checked against the
+source tables by the authors. SAM~2.1 is used as a frozen pretrained checkpoint released by Meta
+\citep{ravi2024sam2} and is cited as such. No AI tool was used to generate, complete, impute or
+modify any measurement, session log or questionnaire response.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

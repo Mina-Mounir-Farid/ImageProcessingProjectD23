@@ -40,14 +40,26 @@ def method_rows(df: pd.DataFrame, report_k: list[int]) -> list[tuple[str, pd.Dat
     return out
 
 
+def has_boundary_iou(df) -> bool:
+    """True if the per-instance table has a usable Phase 3 boundary_iou column (M2 CSVs do not)."""
+    return "boundary_iou" in df.columns and bool(df["boundary_iou"].notna().any())
+
+
 def main_table(df, report_k, n_boot, seed):
     rows = []
+    has_biou = has_boundary_iou(df)
     for label, sub in method_rows(df, report_k):
         m, lo, hi = bootstrap_ci(sub["iou"].to_numpy(), groups=sub["image_id"].to_numpy(), n_boot=n_boot, seed=seed)
-        rows.append({"Method": label, "n": int(len(sub)), "mIoU [95% CI]": fmt_ci(m, lo, hi),
-                     "Median IoU": fmt(float(sub["iou"].median())),
-                     "IoU>=0.85 (%)": fmt(100 * float((sub["iou"] >= 0.85).mean()), 1),
-                     "IoU>=0.90 (%)": fmt(100 * float((sub["iou"] >= 0.90).mean()), 1)})
+        row = {"Method": label, "n": int(len(sub)), "mIoU [95% CI]": fmt_ci(m, lo, hi),
+               "Median IoU": fmt(float(sub["iou"].median())),
+               "IoU>=0.85 (%)": fmt(100 * float((sub["iou"] >= 0.85).mean()), 1),
+               "IoU>=0.90 (%)": fmt(100 * float((sub["iou"] >= 0.90).mean()), 1)}
+        if has_biou:
+            b = sub["boundary_iou"].dropna()
+            bm, blo, bhi = bootstrap_ci(b.to_numpy(), groups=sub.loc[b.index, "image_id"].to_numpy(),
+                                        n_boot=n_boot, seed=seed)
+            row["mBIoU [95% CI]"] = fmt_ci(bm, blo, bhi)
+        rows.append(row)
     return pd.DataFrame(rows)
 
 
@@ -149,8 +161,15 @@ def main() -> None:
     save_table(t_size, to_booktabs(t_size, "mIoU by COCO object size.", f"tab:{p}_by_size"), out_dir, f"{p}_by_size", report)
     by_category(df, list(ev["report_k"])).to_csv(out_dir / f"{p}_by_category.csv", index=False)
 
+    if has_boundary_iou(df):
+        summary_biou = {label: float(sub["boundary_iou"].mean())
+                        for label, sub in method_rows(df, list(ev["report_k"]))}
+    else:
+        summary_biou = None
     summary = {"split": args.split, "n_images": int(n_img), "n_instances": int(n_inst), **noc_raw,
                "miou": {label: float(sub["iou"].mean()) for label, sub in method_rows(df, list(ev["report_k"]))}}
+    if summary_biou is not None:
+        summary["mbiou"] = summary_biou
     (out_dir / f"{p}_auto_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     for t in (t_main, t_noc, t_lat, t_size):

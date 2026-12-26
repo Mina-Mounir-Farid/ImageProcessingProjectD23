@@ -27,7 +27,7 @@ from tqdm import tqdm
 from annotool.baselines.grabcut import grabcut_from_box
 from annotool.config import load_config, path_of, set_seed
 from annotool.data.coco_io import CocoSubset, bbox_xyxy
-from annotool.eval.metrics import iou, size_bucket
+from annotool.eval.metrics import boundary_iou, iou, size_bucket
 from annotool.eval.simulate_clicks import run_clicks
 
 ALL_METHODS = ("grabcut", "sam_box", "sam_clicks")
@@ -39,7 +39,8 @@ def _append_csv(path: Path, rows: list[dict]) -> None:
         pd.DataFrame(rows).to_csv(path, mode="a", header=not path.exists(), index=False)
 
 
-def evaluate_image(subset, session, image_id, methods, max_clicks, feed_logits, gc_cfg, seed):
+def evaluate_image(subset, session, image_id, methods, max_clicks, feed_logits, gc_cfg, seed,
+                   dilation_ratio=0.02):
     img = subset.load_image(image_id)
     embed_s = session.set_image(img) if session is not None else None
     rows = []
@@ -51,15 +52,20 @@ def evaluate_image(subset, session, image_id, methods, max_clicks, feed_logits, 
                 "area": float(ann["area"]), "size_bucket": size_bucket(ann["area"])}
         if "grabcut" in methods:
             mask, sec, ok = grabcut_from_box(img, box, iters=gc_cfg["iterations"], pad=gc_cfg["rect_pad_px"], seed=seed)
-            rows.append({**base, "method": "grabcut", "k": 0, "iou": iou(mask, gt), "latency_s": sec, "ok": ok})
+            rows.append({**base, "method": "grabcut", "k": 0, "iou": iou(mask, gt),
+                         "boundary_iou": boundary_iou(mask, gt, dilation_ratio), "latency_s": sec, "ok": ok})
         if "sam_box" in methods:
             p = session.predict(box=box, multimask=False)
             rows.append({**base, "method": "sam_box", "k": 0, "iou": iou(p.masks[0], gt),
+                         "boundary_iou": boundary_iou(p.masks[0], gt, dilation_ratio),
                          "latency_s": p.seconds, "ok": True})
         if "sam_clicks" in methods:
-            run = run_clicks(session, gt, max_clicks=max_clicks, feed_logits=feed_logits)
+            run = run_clicks(session, gt, max_clicks=max_clicks, feed_logits=feed_logits,
+                             keep_masks_at=tuple(range(1, max_clicks + 1)))
             for k, (v, lat) in enumerate(zip(run.ious, run.latencies), start=1):
-                row = {**base, "method": "sam_clicks", "k": k, "iou": v, "latency_s": lat, "ok": True}
+                row = {**base, "method": "sam_clicks", "k": k, "iou": v,
+                       "boundary_iou": boundary_iou(run.masks_at[k], gt, dilation_ratio),
+                       "latency_s": lat, "ok": True}
                 if k <= len(run.points):
                     row.update({"click_x": run.points[k - 1][0], "click_y": run.points[k - 1][1],
                                 "click_label": run.labels[k - 1]})
@@ -82,6 +88,7 @@ def main() -> None:
     cfg = load_config(args.config)
     seed = int(cfg["seed"])
     set_seed(seed)
+    dilation_ratio = float(cfg["eval"].get("boundary_dilation_ratio", 0.02))
     methods = args.methods or list(cfg["eval"]["methods"])
     max_clicks = args.max_clicks or int(cfg["eval"]["max_clicks"])
     model = args.model or cfg["model"]["name"]
@@ -124,7 +131,7 @@ def main() -> None:
 
     for image_id in tqdm(todo, desc=f"auto-eval {args.split}"):
         rows, embed_s = evaluate_image(subset, session, image_id, methods, max_clicks,
-                                       meta["feed_logits"], cfg["grabcut"], seed)
+                                       meta["feed_logits"], cfg["grabcut"], seed, dilation_ratio)
         _append_csv(per_inst, rows)
         if embed_s is not None:
             _append_csv(embed_csv, [{"image_id": image_id, "embed_s": embed_s}])
@@ -134,7 +141,8 @@ def main() -> None:
     if per_inst.exists():
         df = pd.read_csv(per_inst)
         df = df[df["image_id"].isin(image_ids)]
-        quick = df[(df["k"].isin([0, 1, 3, 5]))].groupby(["method", "k"])["iou"].agg(["count", "mean"])
+        cols = [c for c in ("iou", "boundary_iou") if c in df.columns]
+        quick = df[(df["k"].isin([0, 1, 3, 5]))].groupby(["method", "k"])[cols].agg(["count", "mean"])
         print(quick.round(4).to_string())
     print(f"[ok] {out}")
 

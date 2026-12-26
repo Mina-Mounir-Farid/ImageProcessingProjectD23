@@ -1,0 +1,31 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{User study: manual polygon vs SAM 2 tool (m3\_user\_study).}
+\label{tab:m3_user_study}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Metric} & \textbf{Manual polygon} & \textbf{SAM 2 tool} \\
+\midrule
+Objects logged & 86 & 86 \\
+Accepted & 86 & 86 \\
+Skipped & 0 & 0 \\
+Skip rate & 0.000 & 0.000 \\
+Interaction time mean [s] & 24.1 & 7.5 \\
+Interaction time median [s] & 21.2 & 6.8 \\
+Total time median (incl. embedding) [s] & 21.2 & 6.8 \\
+Interactions mean & 22.0 & 1.9 \\
+Mask IoU [95\% CI] & 0.640 [0.575, 0.695] & 0.710 [0.625, 0.778] \\
+Boundary IoU [95\% CI] & 0.465 [0.403, 0.519] & 0.563 [0.479, 0.641] \\
+Share IoU >= 0.85 & 0.163 & 0.360 \\
+Speed-up, median interaction time [95\% CI] & 3.13x [2.76, 3.58] &  \\
+Speed-up, median total time [95\% CI] & 3.13x [2.76, 3.58] &  \\
+Wilcoxon paired by object (interaction) & p = 2.27e-13 (n = 43) &  \\
+Wilcoxon paired by participant (median interaction) & p = 0.125 (n = 4) &  \\
+SUS score mean (sd) [min, max] & 81.9 (3.8) [80.0, 87.5], n = 4 &  \\
+\bottomrule
+\end{tabular}
+}
+\par\smallskip{\footnotesize Times are per object; total time adds the SAM 2 image-embedding wait. Speed-up = median manual / median tool. 95\% CIs: bootstrap over images.}
+\end{table}

@@ -1,0 +1,33 @@
+{
+  "split": "test",
+  "methods": [
+    "grabcut",
+    "sam_box",
+    "sam_clicks"
+  ],
+  "max_clicks": 20,
+  "feed_logits": true,
+  "model": "sam2.1_hiera_tiny",
+  "grabcut": {
+    "iterations": 5,
+    "rect_pad_px": 5
+  },
+  "seed": 42,
+  "machine": {
+    "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+    "processor": "x86_64",
+    "logical_cpus": 8
+  },
+  "updated": "2026-12-18T22:42:25",
+  "boundary_dilation_ratio": 0.02,
+  "boundary_iou_computed": true,
+  "methods_requested": [
+    "grabcut",
+    "sam_box",
+    "sam_clicks"
+  ],
+  "postprocess_enabled": false,
+  "n_images": 350,
+  "n_instances": 828,
+  "finished": "2026-12-18T23:12:23"
+}

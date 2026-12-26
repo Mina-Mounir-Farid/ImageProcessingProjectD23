@@ -51,7 +51,12 @@ tool:
   window_max: [1600, 900]       # display fit; prompts are mapped back to original pixels
   overlay_alpha: 0.45
   drag_threshold_px: 5          # drags shorter than this count as a click
-  feed_previous_logits: false   # Phase 2: corrective clicks do NOT reuse the previous mask (Phase 3: true)
+  feed_previous_logits: true    # Phase 3: corrective clicks / box reuse the displayed candidate's logits as mask_input (Phase 2: false)
+  prefetch: true                # Phase 3: embed the next image in a background thread while the current object is annotated
+  fullscreen: true              # Phase 3: open the tool window in full-screen mode (f toggles full-screen / windowed)
+  windowed_size: [960, 600]     # Phase 3: window size after pressing f (smaller windowed mode)
+  windowed_pos: [160, 100]      # Phase 3: window position (top-left) in windowed mode
+  skip_confirm_ms: 400          # Phase 3: how long the 'Skipped' confirmation is shown before advancing (0 = off)
 
 grabcut:
   iterations: 5
@@ -63,6 +68,7 @@ eval:
   iou_thresholds: [0.85, 0.90]
   report_k: [1, 3, 5]
   bootstrap: 1000               # resamples over images for 95 % CIs
+  boundary_dilation_ratio: 0.02 # Phase 3: Boundary IoU band width = 2 % of the image diagonal
 
 timing:
   tasks_file: data/subset/timing_tasks.json
@@ -70,3 +76,10 @@ timing:
   n_practice: 5                 # dev instances, excluded from analysis
   coco_reference_s: 79.0        # Lin et al. 2014: ~22 worker-hours / 1000 instances
   annotators: [A1, A2, A3]      # pseudonymous IDs; counterbalanced schedule in the tasks file
+
+postprocess:
+  enabled: false                # Phase 3: off for the base evaluation; switched on in Ablation A4
+  open_kernel: 3                # opening (k x k ellipse): removes tiny stray foreground specks (0/1 = off)
+  close_kernel: 3               # closing (k x k ellipse): seals small cracks / notches (0/1 = off)
+  fill_holes: true              # fill enclosed background holes inside the mask
+  largest_cc: true              # keep only the largest connected foreground component

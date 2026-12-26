@@ -1,4 +1,9 @@
+import re
+
 import pandas as pd
+
+# a % not preceded by a backslash: in LaTeX it starts a comment and eats the rest of the line
+UNESCAPED_PCT = re.compile(r"(?<!\\)%")
 
 from annotool.eval.make_tables import by_size_table, latency_table, main_table, noc_table
 from annotool.eval.report_utils import tex_escape, to_booktabs
@@ -43,3 +48,51 @@ def test_booktabs_escaping():
     assert tex_escape("a_b & 50%") == r"a\_b \& 50\%"
     tex = to_booktabs(pd.DataFrame({"x_y": ["1%"]}), "cap", "tab:x")
     assert r"\textbf{x\_y}" in tex and r"1\%" in tex and r"\toprule" in tex
+
+
+# --------------------------------------------------------------------------- LaTeX safety
+def test_bare_percent_is_escaped_even_when_cells_are_not_escaped():
+    """Regression: a raw % comments out the rest of the row AND eats the next one.
+
+    outputs/tables/m3_user_study.tex carried rows like "Mask IoU [95% CI] & 0.640 ... \\\\", so
+    every value in those rows vanished from the compiled PDF while the table still looked present.
+    """
+    import pandas as pd
+
+    from annotool.eval.report_utils import protect_percent, to_booktabs
+
+    assert protect_percent("mIoU [95% CI]") == r"mIoU [95\% CI]"
+    assert protect_percent(r"already \% escaped") == r"already \% escaped"
+    assert protect_percent("50% and 60%") == r"50\% and 60\%"
+
+    df = pd.DataFrame([{"Metric": "Mask IoU [95% CI]", "Manual": "0.640", "Tool": "0.710"}])
+    tex = to_booktabs(df, "cap", "tab:x", escape_cells=False)
+    row = next(line for line in tex.splitlines() if line.startswith("Mask IoU"))
+    assert r"\%" in row and "0.640" in row and "0.710" in row
+    # no unescaped % anywhere in the emitted table
+    assert not UNESCAPED_PCT.search("\n".join(
+        line for line in tex.splitlines() if not line.endswith("{%")))
+
+
+def test_wide_tables_are_fitted_to_the_text_width():
+    import pandas as pd
+
+    from annotool.eval.report_utils import to_booktabs
+
+    df = pd.DataFrame([{f"c{i}": f"0.828 [0.818, 0.838]" for i in range(8)}])
+    assert r"\resizebox{\linewidth}" in to_booktabs(df, "cap", "tab:w")
+    assert r"\resizebox" not in to_booktabs(df, "cap", "tab:w", fit=False)
+
+
+def test_committed_tables_have_no_unescaped_percent():
+    """Every generated .tex in report/tables must be free of the comment-eating bug."""
+    from annotool.config import ROOT
+
+    bad = []
+    for p in sorted((ROOT / "report" / "tables").glob("*.tex")):
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            if line.rstrip().endswith("{%"):          # \resizebox{...}{!}{% is intentional
+                continue
+            if UNESCAPED_PCT.search(line):
+                bad.append(f"{p.name}:{n}")
+    assert not bad, f"unescaped % in generated tables: {bad}"

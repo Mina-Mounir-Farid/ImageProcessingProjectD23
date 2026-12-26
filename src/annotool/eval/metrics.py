@@ -2,9 +2,11 @@
 
 Phase 1: iou, interior_point / first_click_point, size_bucket, summarize.
 Phase 2: noc, iou_at_k, bootstrap_ci, bootstrap_ratio_ci.
+Phase 3: mask_to_boundary, boundary_iou (Boundary IoU, Cheng et al., CVPR 2021).
 """
 from __future__ import annotations
 
+import math
 from typing import Sequence
 
 import cv2
@@ -137,3 +139,41 @@ def bootstrap_ratio_ci(
     boots = stat(a[ia], axis=1) / stat(b[ib], axis=1)
     lo, hi = np.percentile(boots, [100 * alpha / 2, 100 * (1 - alpha / 2)])
     return point, float(lo), float(hi)
+
+
+# --------------------------------------------------------------------------- Phase 3
+DEFAULT_DILATION_RATIO = 0.02  # Boundary IoU band width as a fraction of the image diagonal
+
+
+def boundary_width(shape: tuple[int, int], dilation_ratio: float = DEFAULT_DILATION_RATIO) -> int:
+    """Boundary band width d in pixels: max(1, round(dilation_ratio * image diagonal))."""
+    h, w = int(shape[0]), int(shape[1])
+    return max(1, int(round(dilation_ratio * math.hypot(h, w))))
+
+
+def mask_to_boundary(mask: np.ndarray, dilation_ratio: float = DEFAULT_DILATION_RATIO) -> np.ndarray:
+    """Thin interior boundary band of a binary mask (Cheng et al., CVPR 2021).
+
+    A pixel belongs to the band if it is inside the mask and at most d pixels (Euclidean) away from
+    the background, where d = boundary_width(mask.shape, dilation_ratio). The mask is padded with a
+    1-pixel zero border first, so object pixels that touch the image border count as boundary
+    pixels. Distances come from cv2.distanceTransform (DIST_L2, exact), which measures the band
+    width with a true Euclidean disk of radius d.
+    """
+    m = np.asarray(mask, dtype=bool)
+    if m.ndim != 2:
+        raise ValueError(f"expected a 2-D mask, got shape {m.shape}")
+    d = boundary_width(m.shape, dilation_ratio)
+    padded = cv2.copyMakeBorder(m.astype(np.uint8), 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=0)
+    dist = cv2.distanceTransform(padded, cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+    band = (padded > 0) & (dist <= d)
+    return band[1:-1, 1:-1].astype(bool)
+
+
+def boundary_iou(pred: np.ndarray, gt: np.ndarray, dilation_ratio: float = DEFAULT_DILATION_RATIO) -> float:
+    """Boundary IoU: IoU of the two boundary bands (1.0 if both bands are empty, like iou())."""
+    pred = np.asarray(pred, dtype=bool)
+    gt = np.asarray(gt, dtype=bool)
+    if pred.shape != gt.shape:
+        raise ValueError(f"shape mismatch {pred.shape} vs {gt.shape}")
+    return iou(mask_to_boundary(pred, dilation_ratio), mask_to_boundary(gt, dilation_ratio))

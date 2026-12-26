@@ -2,8 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from annotool.eval.metrics import (bootstrap_ci, bootstrap_ratio_ci, first_click_point, interior_point, iou,
-                                   iou_at_k, noc, size_bucket, summarize)
+from annotool.eval.metrics import (bootstrap_ci, bootstrap_ratio_ci, boundary_iou, boundary_width, first_click_point,
+                                   interior_point, iou, iou_at_k, mask_to_boundary, noc, size_bucket, summarize)
 
 
 def test_iou_identical_disjoint_partial():
@@ -90,3 +90,82 @@ def test_bootstrap_ratio_ci():
     tool = np.full(20, 15.0)
     r, lo, hi = bootstrap_ratio_ci(manual, tool, n_boot=200, seed=0)
     assert r == pytest.approx(4.0) and lo == pytest.approx(4.0) and hi == pytest.approx(4.0)
+
+
+# --------------------------------------------------------------------------- Phase 3: Boundary IoU
+def _square(h, w, y0, y1, x0, x1):
+    m = np.zeros((h, w), bool)
+    m[y0:y1, x0:x1] = True
+    return m
+
+
+def test_boundary_iou_identical_is_one():
+    a = _square(200, 300, 40, 160, 60, 240)
+    assert boundary_iou(a, a) == 1.0
+    assert boundary_iou(a, a, dilation_ratio=0.05) == 1.0
+
+
+def test_boundary_iou_disjoint_is_zero():
+    a = _square(200, 300, 20, 80, 20, 80)
+    b = _square(200, 300, 120, 180, 200, 280)
+    assert boundary_iou(a, b) == 0.0
+
+
+def test_boundary_iou_empty_matches_iou_convention():
+    z = np.zeros((50, 60), bool)
+    a = _square(50, 60, 10, 40, 10, 50)
+    assert boundary_iou(z, z) == iou(z, z) == 1.0
+    assert boundary_iou(z, a) == iou(z, a) == 0.0
+    assert boundary_iou(a, z) == iou(a, z) == 0.0
+    with pytest.raises(ValueError):
+        boundary_iou(z, np.zeros((50, 61), bool))
+
+
+def test_boundary_width_is_two_percent_of_diagonal():
+    assert boundary_width((300, 400)) == 10       # diag 500 -> 10
+    assert boundary_width((10, 10)) == 1          # at least 1 px
+    assert boundary_width((480, 640), 0.01) == 8  # diag 800 -> 8
+
+
+def test_mask_to_boundary_band_thickness():
+    a = _square(300, 400, 50, 250, 50, 350)       # d = 10
+    band = mask_to_boundary(a)
+    assert band.dtype == bool
+    assert band[150, 50] and band[150, 59] and not band[150, 60]   # 10 px band from the left edge
+    assert not band[150, 200]                                      # interior is not boundary
+    assert not band[10, 10]                                        # background is not boundary
+    assert np.array_equal(band, band & a)
+
+
+def test_boundary_iou_shift_sensitivity():
+    # large square shifted by 6 px: most of the area still overlaps, but the edges do not
+    a = _square(400, 400, 50, 350, 50, 350)
+    b = _square(400, 400, 50, 350, 56, 356)
+    m, bm = iou(a, b), boundary_iou(a, b)
+    assert m > 0.85
+    assert bm < m
+    assert m - bm > 0.2
+
+
+def test_boundary_iou_jagged_edge_sensitivity():
+    a = _square(400, 400, 50, 350, 50, 350)
+    b = a.copy()
+    for y in range(50, 350, 8):          # small teeth cut out of the left edge
+        b[y:y + 4, 50:56] = False
+    m, bm = iou(a, b), boundary_iou(a, b)
+    assert m > 0.9
+    assert bm < m
+
+
+def test_boundary_includes_pixels_touching_image_border():
+    full = np.ones((100, 100), bool)      # d = round(0.02 * sqrt(2) * 100) = 3
+    band = mask_to_boundary(full)
+    assert boundary_width(full.shape) == 3
+    assert band[0, :].all() and band[-1, :].all() and band[:, 0].all() and band[:, -1].all()
+    assert band[2, 50] and not band[3, 50]
+    assert not band[50, 50]
+    # a mask filling the left half: the image-border side of the object is part of its boundary band
+    half = _square(100, 100, 0, 100, 0, 50)
+    hb = mask_to_boundary(half)
+    assert hb[50, 0] and hb[0, 25] and hb[99, 25]
+    assert hb[50, 49] and not hb[50, 25]

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 import shutil
 from pathlib import Path
 from typing import Sequence
@@ -32,6 +33,17 @@ def fmt_ci(mean: float, lo: float, hi: float, digits: int = 3) -> str:
     return f"{mean:.{digits}f} [{lo:.{digits}f}, {hi:.{digits}f}]"
 
 
+def protect_percent(text: str) -> str:
+    """Escape a bare `%` so it cannot start a LaTeX comment.
+
+    Cells that opt out of full escaping (escape_cells=False) still must not contain a raw `%`: in
+    LaTeX it comments out the rest of the line, which silently swallows every remaining column of
+    that row AND the following row. Headers like "mIoU [95% CI]" hit this, so the fix is applied
+    even when the caller wants the rest of the cell left as literal LaTeX.
+    """
+    return re.sub(r"(?<!\\)%", r"\\%", str(text))
+
+
 def to_booktabs(
     df: pd.DataFrame,
     caption: str,
@@ -39,20 +51,31 @@ def to_booktabs(
     col_format: str | None = None,
     notes: str | None = None,
     escape_cells: bool = True,
+    fit: bool = True,
 ) -> str:
-    """Render an already-formatted (string) DataFrame as a complete table environment."""
+    """Render an already-formatted (string) DataFrame as a complete table environment.
+
+    `fit` wraps the tabular in \\resizebox so a wide table shrinks to the text width instead of
+    running off the page: the ablation and by-size tables carry several "0.828 [0.818, 0.838]"
+    columns and overflow the margin at any readable font size.
+    """
     cols = list(df.columns)
     col_format = col_format or ("l" + "c" * (len(cols) - 1))
     head = " & ".join(rf"\textbf{{{tex_escape(c)}}}" for c in cols) + r" \\"
     body = []
     for _, row in df.iterrows():
-        cells = [tex_escape(v) if escape_cells else str(v) for v in row.tolist()]
+        cells = [tex_escape(v) if escape_cells else protect_percent(v) for v in row.tolist()]
         body.append(" & ".join(cells) + r" \\")
-    lines = [
-        r"\begin{table}[h]", r"\centering", r"\small",
-        rf"\caption{{{caption}}}", rf"\label{{{label}}}",
+    tabular = [
         rf"\begin{{tabular}}{{@{{}}{col_format}@{{}}}}", r"\toprule", head, r"\midrule",
         *body, r"\bottomrule", r"\end{tabular}",
+    ]
+    if fit:
+        tabular = [r"\resizebox{\linewidth}{!}{%", *tabular, r"}"]
+    lines = [
+        r"\begin{table}[htbp]", r"\centering", r"\small",
+        rf"\caption{{{caption}}}", rf"\label{{{label}}}",
+        *tabular,
     ]
     if notes:
         lines.append(rf"\par\smallskip{{\footnotesize {notes}}}")

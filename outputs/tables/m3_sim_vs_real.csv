@@ -1,0 +1,12 @@
+Quantity,Value
+Matched SAM 2 objects,86 / 86
+"Human prompts per object, mean (median)",1.78 (1.0)
+Share of objects where the human drew a box,0.52
+"Human Mask IoU, mean",0.710
+"Simulated Mask IoU at the same prompt budget, mean",0.751
+"Human Boundary IoU, mean",0.563
+"Simulated Boundary IoU at the same prompt budget, mean",0.605
+"Simulated clicks to reach the human IoU (NoC), mean (median)",2.12 (2.0)
+Objects the simulation never matches within 20 clicks,0
+Share of objects where human IoU >= simulated IoU,0.36
+Wilcoxon human vs simulated IoU (paired),p = 0.0124 (n = 86)

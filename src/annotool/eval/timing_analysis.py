@@ -21,22 +21,27 @@ from scipy import stats
 
 from annotool.config import load_config, path_of
 from annotool.data.coco_io import CocoSubset, rle_to_mask
-from annotool.eval.metrics import bootstrap_ci, bootstrap_ratio_ci, iou
-from annotool.eval.report_utils import fmt, save_table, to_booktabs
+from annotool.eval.metrics import bootstrap_ci, bootstrap_ratio_ci, boundary_iou, iou
+from annotool.eval.report_utils import fmt, fmt_ci, save_table, to_booktabs
 from annotool.tool.session_log import load_sessions
 
 MODE_LABEL = {"polygon": "Manual polygon", "sam": "SAM 2 tool"}
 
 
-def score_objects(df: pd.DataFrame, subset: CocoSubset) -> pd.DataFrame:
-    ious = []
+def score_objects(df: pd.DataFrame, subset: CocoSubset, dilation_ratio: float = 0.02) -> pd.DataFrame:
+    """Mask IoU and Boundary IoU (Phase 3) of every accepted mask against COCO ground truth."""
+    ious, bious = [], []
     for _, r in df.iterrows():
         if r.get("skipped") or not isinstance(r.get("rle"), dict):
             ious.append(np.nan)
+            bious.append(np.nan)
         else:
-            ious.append(iou(rle_to_mask(r["rle"]), subset.gt_mask(int(r["ann_id"]))))
+            mask, gt = rle_to_mask(r["rle"]), subset.gt_mask(int(r["ann_id"]))
+            ious.append(iou(mask, gt))
+            bious.append(boundary_iou(mask, gt, dilation_ratio))
     out = df.drop(columns=["rle"], errors="ignore").copy()
     out["iou"] = ious
+    out["boundary_iou"] = bious
     out["t_total_s"] = out["t_interact_s"] + np.where(out["mode"] == "sam", out["t_embed_s"].fillna(0), 0.0)
     return out
 
@@ -56,6 +61,10 @@ def analyse(obj: pd.DataFrame, n_boot: int, seed: int, coco_ref: float) -> tuple
             "interactions_mean": float(g["n_interactions"].mean()),
             "miou": m_iou, "miou_lo": lo, "miou_hi": hi, "median_iou": float(g["iou"].median()),
         }
+        if "boundary_iou" in g.columns and g["boundary_iou"].notna().any():
+            b, b_lo, b_hi = bootstrap_ci(g["boundary_iou"].dropna(), n_boot=n_boot, seed=seed)
+            s.update({"mbiou": b, "mbiou_lo": b_lo, "mbiou_hi": b_hi,
+                      "median_boundary_iou": float(g["boundary_iou"].median())})
         summary[mode] = s
         rows.append({
             "Mode": MODE_LABEL[mode], "n": s["n"],
@@ -64,8 +73,12 @@ def analyse(obj: pd.DataFrame, n_boot: int, seed: int, coco_ref: float) -> tuple
             "Interactions": fmt(s["interactions_mean"], 1),
             "mIoU vs GT": fmt(s["miou"]),
         })
+        if "mbiou" in s:
+            rows[-1]["mBIoU [95% CI]"] = fmt_ci(s["mbiou"], s["mbiou_lo"], s["mbiou_hi"])
     rows.append({"Mode": "COCO polygon (Lin et al., 2014)", "n": "--", "Time mean (sd) [s]": f"approx. {coco_ref:.0f}",
                  "Median time [s]": "--", "Interactions": "--", "mIoU vs GT": "--"})
+    if any("mBIoU [95% CI]" in r for r in rows):
+        rows[-1]["mBIoU [95% CI]"] = "--"
 
     if "polygon" in summary and "sam" in summary:
         man = ok.loc[ok["mode"] == "polygon", "t_interact_s"].to_numpy()
@@ -110,7 +123,7 @@ def main() -> None:
     if df.empty:
         sys.exit("Only practice / free-annotation logs found; nothing to analyse.")
 
-    obj = score_objects(df, CocoSubset(cfg))
+    obj = score_objects(df, CocoSubset(cfg), float(cfg["eval"].get("boundary_dilation_ratio", 0.02)))
     table, summary = analyse(obj, int(cfg["eval"]["bootstrap"]), int(cfg["seed"]),
                              float(cfg["timing"]["coco_reference_s"]))
 

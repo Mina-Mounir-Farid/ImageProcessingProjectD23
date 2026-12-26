@@ -1,0 +1,6 @@
+Component,n,Mean,Median,p95
+SAM 2 image embedding (per image),350,802.0 ms,674.0 ms,1410.2 ms
+"SAM 2 mask decoder, box prompt (per prompt)",828,84.0 ms,25.5 ms,388.9 ms
+"SAM 2 mask decoder, click prompt (per prompt)",16560,38.4 ms,22.9 ms,91.7 ms
+"SAM 2 mask decoder, all prompts (per prompt)",17388,40.6 ms,23.0 ms,104.7 ms
+"GrabCut, 5 iterations (per object)",828,855.4 ms,501.4 ms,2693.6 ms

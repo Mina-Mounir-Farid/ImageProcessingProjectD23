@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mask IoU and Boundary IoU by COCO object size.}
+\label{tab:m3_by_size}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Method} & \textbf{small n} & \textbf{small mIoU [95\% CI]} & \textbf{small mBIoU [95\% CI]} & \textbf{medium n} & \textbf{medium mIoU [95\% CI]} & \textbf{medium mBIoU [95\% CI]} & \textbf{large n} & \textbf{large mIoU [95\% CI]} & \textbf{large mBIoU [95\% CI]} \\
+\midrule
+GrabCut (box) & 0 & -- & -- & 415 & 0.364 [0.329, 0.399] & 0.314 [0.282, 0.344] & 413 & 0.667 [0.639, 0.693] & 0.372 [0.351, 0.392] \\
+SAM 2 (box) & 0 & -- & -- & 415 & 0.813 [0.801, 0.826] & 0.761 [0.746, 0.777] & 413 & 0.844 [0.829, 0.859] & 0.601 [0.584, 0.619] \\
+SAM 2 (1 click) & 0 & -- & -- & 415 & 0.642 [0.612, 0.670] & 0.590 [0.562, 0.619] & 413 & 0.559 [0.524, 0.594] & 0.372 [0.344, 0.401] \\
+SAM 2 (3 clicks) & 0 & -- & -- & 415 & 0.813 [0.799, 0.828] & 0.766 [0.749, 0.782] & 413 & 0.862 [0.847, 0.877] & 0.623 [0.603, 0.645] \\
+SAM 2 (5 clicks) & 0 & -- & -- & 415 & 0.859 [0.849, 0.868] & 0.818 [0.807, 0.828] & 413 & 0.906 [0.898, 0.914] & 0.682 [0.666, 0.698] \\
+\bottomrule
+\end{tabular}
+}
+\par\smallskip{\footnotesize COCO size buckets: small area $< 32^2$, medium $32^2 \le$ area $< 96^2$, large area $\ge 96^2$ px. The subset keeps only objects with area $\ge 32^2$, so there are no small objects.}
+\end{table}
