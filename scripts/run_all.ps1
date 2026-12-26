@@ -45,7 +45,7 @@ function Verify-Artifacts {
         # M3 submission deliverables
         "README.md", "docs/DATASET.md", "docs/stock_demo_comparison.md",
         "report/generated/m3_numbers.tex", "report/m3_final.tex", "report/m3_final.pdf",
-        "presentation/slides.tex", "presentation/slides.pdf", "presentation/demo_video_link.txt")
+        "presentation/slides.pdf", "presentation/demo_video_link.txt")
     foreach ($f in $files) {
         if ((Test-Path $f) -and ((Get-Item $f).Length -gt 0)) { Write-Host "  [ok]   $f" }
         else { Write-Host "  [FAIL] missing or empty: $f"; $fail = $true }

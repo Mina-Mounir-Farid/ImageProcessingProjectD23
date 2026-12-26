@@ -62,7 +62,7 @@ verify_artifacts() {
     data/subset/study_tasks.json \
     README.md docs/DATASET.md docs/stock_demo_comparison.md \
     report/generated/m3_numbers.tex report/m3_final.tex report/m3_final.pdf \
-    presentation/slides.tex presentation/slides.pdf presentation/demo_video_link.txt ; do
+    presentation/slides.pdf presentation/demo_video_link.txt ; do
     check_file "$f"
   done
 

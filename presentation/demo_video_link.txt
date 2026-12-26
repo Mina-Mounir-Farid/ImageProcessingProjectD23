@@ -22,8 +22,7 @@ BEFORE SUBMITTING - check the link resolves
 
 WHAT THE RECORDING SHOULD CONTAIN
   Maximum 5 minutes, screen capture of the real tool. The seven steps are on
-  the "Live demo" slide of presentation/slides.pdf, and the spoken script is in
-  presentation/HOW_TO_RECORD.md:
+  the "Live demo" slide of presentation/slides.pdf:
 
       1. .\run.ps1 menu              -> main menu, choose SAM 2
       2. one box around an object    -> mask appears

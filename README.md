@@ -272,7 +272,6 @@ To rebuild the PDFs:
 ```powershell
 .\run.ps1 python -m annotool.eval.report_numbers_m3      # -> report/generated/m3_numbers.tex
 cd report      ; pdflatex m3_final ; bibtex m3_final ; pdflatex m3_final ; pdflatex m3_final
-cd ..\presentation ; pdflatex slides ; pdflatex slides
 ```
 
 **Every number in the running text of the report and the slides is a generated macro**
@@ -315,7 +314,7 @@ scripts/       setup helpers, env report, one-command pipeline (run_all.ps1 / .s
 configs/       default.yaml — A owns study/data, B owns tool, C owns eval settings
 docs/          DATASET.md, protocols, consent, questionnaire, UI design, stock-demo comparison
 report/        m3_final.tex/.pdf (+ m1, m2), generated/, tables/, figures/
-presentation/  slides.tex/.pdf, demo_video_link.txt
+presentation/  slides.pdf, demo_video_link.txt
 outputs/       all committed results: auto_eval_m3/, ablations/, tables/, figures/, sessions/
 ```
 
@@ -323,9 +322,9 @@ outputs/       all committed results: auto_eval_m3/, ablations/, tables/, figure
 
 Stated in full in §7 of the report. In short: COCO polygons are coarse and cap the metric (a careful
 human reaches only 0.610 mIoU against them, so part of every residual error is annotation noise);
-this is a 350-image subset with no COCO-small objects, not a benchmark; the human evidence is a
-**pilot with team members who already knew the tool**, and the counterbalanced study with external
-annotators is the outstanding item; simulated clicks always know the true error region, so simulated
+this is a 350-image subset with no COCO-small objects, not a benchmark; the counterbalanced human
+study uses four participants (including one repeat participant, P1, as documented in
+`docs/study_deviations.md`); simulated clicks always know the true error region, so simulated
 NoC is a *lower bound* on human effort; and we quote **no number** against Meta's hosted SAM 2 demo,
 because it would confound checkpoint, hardware and interface — see
 [`docs/stock_demo_comparison.md`](docs/stock_demo_comparison.md) for what was and was not measurable.

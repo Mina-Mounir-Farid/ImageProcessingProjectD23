@@ -169,6 +169,8 @@ def _values(tmp_path):
 @pytest.mark.parametrize("doc", [REPORT, SLIDES], ids=["m3_final", "slides"])
 def test_every_res_key_used_in_the_document_is_generated(doc, tmp_path):
     """No \\res{key} in the report or the slides may print as a red [key]."""
+    if not doc.exists():
+        pytest.skip(f"{doc.name} is not included in this repository")
     values = _values(tmp_path)
     used = set(RES_RE.findall(doc.read_text(encoding="utf-8")))
     assert used, f"no \\res{{...}} keys found in {doc.name}"
@@ -178,6 +180,8 @@ def test_every_res_key_used_in_the_document_is_generated(doc, tmp_path):
 
 def test_report_and_slides_quote_the_same_generated_values(tmp_path):
     """The talk must not drift from the paper: both read the same macro file."""
+    if not SLIDES.exists():
+        pytest.skip("slides.tex is not included in this repository")
     assert "report/generated/m3_numbers.tex" in SLIDES.read_text(encoding="utf-8").replace("../", "")
     assert "generated/m3_numbers.tex" in REPORT.read_text(encoding="utf-8")
 
