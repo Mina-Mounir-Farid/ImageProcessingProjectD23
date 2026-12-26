@@ -11,9 +11,86 @@ from annotool.viz import draw_box, draw_points, draw_polygon, draw_target, overl
 
 LINE_H = 22
 HELP = {
-    "sam": "L:+pt  R:-pt  drag:box  m:cycle  u:undo  r:reset  a/Enter:accept  s:skip  q:quit",
-    "polygon": "L:add vertex  u:undo  r:clear  a/Enter:close+accept  s:skip  q:quit",
+    "sam": "L:+pt  R:-pt  drag:box  m:cycle  u:undo  r:reset  a/Enter:accept  s:skip  h:help  f:fullscreen  q:quit",
+    "polygon": "L:add vertex  u:undo  r:clear  a/Enter:close+accept  s:skip  h:help  f:fullscreen  q:quit",
 }
+
+# Rows of the Phase 3 help overlay (h / ?): (section title or None, text)
+HELP_OVERLAY = [
+    ("SAM mode (mouse)", None),
+    (None, "Left click: positive point (+)"),
+    (None, "Right click: negative point (-)"),
+    (None, "Left drag: bounding box"),
+    (None, "m: cycle candidate masks"),
+    ("Polygon mode (mouse)", None),
+    (None, "Left click: add boundary vertex"),
+    ("Both modes (keyboard)", None),
+    (None, "u / Backspace: undo      r: reset / clear"),
+    (None, "a / Enter: accept mask"),
+    (None, "s: skip object"),
+    (None, "p: switch SAM <-> polygon (free runs)"),
+    (None, "h / ?: toggle help      f: fullscreen"),
+    (None, "q / Esc: save & quit"),
+]
+
+
+def draw_help_overlay(frame: np.ndarray, disp_h: int) -> None:
+    """Draw a centered, semi-transparent dark help panel over the displayed image (in place, BGR)."""
+    H, W = frame.shape[:2]
+    disp_h = max(1, min(disp_h, H))
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    rows = [("title", "Help - controls")] + [
+        ("section", a) if a is not None else ("item", b) for a, b in HELP_OVERLAY
+    ] + [("footer", "press h / ? to close")]
+    scale = 0.55 if W >= 600 else 0.42
+    line_h = int(round(30 * scale / 0.55))
+    pw = min(W - 10, max(int(W * 0.62), 320))
+    ph = min(disp_h - 6, line_h * len(rows) + 16)
+    if ph < line_h * len(rows) + 16:  # very small frame: shrink rows to fit
+        line_h = max(8, (ph - 16) // len(rows))
+        scale *= 0.8
+    x0 = (W - pw) // 2
+    y0 = max(2, (disp_h - ph) // 2)
+    x1, y1 = x0 + pw, y0 + ph
+    roi = frame[y0:y1, x0:x1]
+    cv2.addWeighted(np.zeros_like(roi), 0.78, roi, 0.22, 0, dst=roi)
+    cv2.rectangle(frame, (x0, y0), (x1 - 1, y1 - 1), (200, 200, 200), 1)
+    y = y0 + 8
+    for kind, text in rows:
+        y += line_h
+        if y > y1 - 2:
+            break
+        if kind == "title":
+            col, th, x, sc = (0, 230, 255), 2, x0 + 16, scale + 0.1
+        elif kind == "section":
+            col, th, x, sc = (120, 220, 120), 1, x0 + 16, scale
+        elif kind == "footer":
+            col, th, x, sc = (180, 180, 180), 1, x0 + 16, scale
+        else:
+            col, th, x, sc = (255, 255, 255), 1, x0 + 36, scale
+        cv2.putText(frame, text, (x, y - 7), font, sc, col, th, cv2.LINE_AA)
+
+
+def draw_toast(frame: np.ndarray, text: str, disp_h: int, color=(80, 230, 255)) -> None:
+    """Draw a short centered status message (e.g. skip confirmation) near the top of the image."""
+    H, W = frame.shape[:2]
+    disp_h = max(1, min(disp_h, H))
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    scale, th = 0.8, 2
+    (tw, tht), _ = cv2.getTextSize(text, font, scale, th)
+    while tw > W - 50 and scale > 0.3:
+        scale -= 0.05
+        (tw, tht), _ = cv2.getTextSize(text, font, scale, th)
+    cx = W // 2
+    yb = max(tht + 20, int(disp_h * 0.12))
+    p0 = (max(0, cx - tw // 2 - 18), max(0, yb - tht - 16))
+    p1 = (min(W - 1, cx + tw // 2 + 18), min(H - 1, yb + 16))
+    roi = frame[p0[1]:p1[1], p0[0]:p1[0]]
+    if roi.size:
+        cv2.addWeighted(np.zeros_like(roi), 0.8, roi, 0.2, 0, dst=roi)
+    cv2.rectangle(frame, p0, p1, color, 2)
+    cv2.putText(frame, text, (cx - tw // 2, yb), font, scale, color, th, cv2.LINE_AA)
+
 
 
 @dataclass
@@ -39,8 +116,13 @@ def compose(
     target_xy=None,
     alpha: float = 0.45,
     drag: tuple[tuple[int, int], tuple[int, int]] | None = None,
+    show_help: bool = False,
+    toast: str | None = None,
 ) -> np.ndarray:
-    """Return the BGR frame to show: image + overlays (+ target) and a 3-line status bar."""
+    """Return the BGR frame to show: image + overlays (+ target) and a 3-line status bar.
+
+    show_help: draw the Phase 3 help overlay; toast: optional short status message (e.g. skip confirmation).
+    """
     vis = img_rgb.copy()
     if st.mode == POLYGON:
         draw_polygon(vis, st.vertices, closed=False)
@@ -71,6 +153,13 @@ def compose(
              HELP[st.mode]]
     bar = np.zeros((len(lines) * LINE_H, view.disp_w, 3), np.uint8)
     for i, text in enumerate(lines):
-        cv2.putText(bar, text, (5, (i + 1) * LINE_H - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.42,
+        sc = 0.42
+        while sc > 0.25 and cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, sc, 1)[0][0] > view.disp_w - 10:
+            sc -= 0.01  # shrink long lines (e.g. help bar on narrow portrait images) so nothing is cut off
+        cv2.putText(bar, text, (5, (i + 1) * LINE_H - 7), cv2.FONT_HERSHEY_SIMPLEX, sc,
                     (255, 255, 255), 1, cv2.LINE_AA)
+    if toast:
+        draw_toast(frame, toast, view.disp_h)
+    if show_help:
+        draw_help_overlay(frame, view.disp_h)
     return np.vstack([frame, bar])

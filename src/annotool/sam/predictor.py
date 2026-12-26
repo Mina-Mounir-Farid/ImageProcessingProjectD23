@@ -55,6 +55,39 @@ class SamSession:
         self._has_image = True
         return time.perf_counter() - t0
 
+    def compute_embedding(self, image_rgb: np.ndarray) -> dict[str, Any]:
+        """Phase 3 (prefetch): compute an image embedding WITHOUT touching the predictor state.
+
+        Runs exactly the same steps as SAM2ImagePredictor.set_image(), but stores the results in a
+        returned dict instead of self.predictor._features / _orig_hw / _is_image_set, so it is safe to
+        call from a background thread while the main thread predicts on the current image.
+        Apply the result on the main thread with apply_embedding().
+        """
+        p = self.predictor
+        with torch.inference_mode():
+            orig_hw = [tuple(image_rgb.shape[:2])]
+            input_image = p._transforms(image_rgb)
+            input_image = input_image[None, ...].to(p.device)
+            backbone_out = p.model.forward_image(input_image)
+            _, vision_feats, _, _ = p.model._prepare_backbone_features(backbone_out)
+            if p.model.directly_add_no_mem_embed:
+                vision_feats[-1] = vision_feats[-1] + p.model.no_mem_embed
+            feats = [
+                feat.permute(1, 2, 0).view(1, -1, *feat_size)
+                for feat, feat_size in zip(vision_feats[::-1], p._bb_feat_sizes[::-1])
+            ][::-1]
+            features = {"image_embed": feats[-1].clone(), "high_res_feats": [f.clone() for f in feats[:-1]]}
+        return {"features": features, "orig_hw": orig_hw}
+
+    def apply_embedding(self, embedding: dict[str, Any]) -> None:
+        """Phase 3 (prefetch): make a precomputed embedding the current image (main thread, < 1 ms)."""
+        p = self.predictor
+        p.reset_predictor()  # same as the start of set_image()
+        p._orig_hw = [tuple(embedding["orig_hw"][0])]
+        p._features = embedding["features"]
+        p._is_image_set = True
+        self._has_image = True
+
     def predict(
         self,
         points: Sequence[Sequence[float]] | None = None,

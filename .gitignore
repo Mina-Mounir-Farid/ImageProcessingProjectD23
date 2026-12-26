@@ -16,19 +16,33 @@ checkpoints/
 outputs/**/overlays/
 outputs/**/_cache/
 
-# LaTeX build artefacts
-report/*.aux
-report/*.bbl
-report/*.blg
+# LaTeX build artefacts (the .tex sources and the built .pdf ARE committed)
+*.aux
+*.bbl
+*.blg
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+*.nav
+*.snm
+*.vrb
 report/*.log
-report/*.out
-report/*.toc
-report/*.synctex.gz
-report/*.fdb_latexmk
-report/*.fls
+presentation/*.log
+
+# Private study material -- never commit (see docs/DATASET.md section 4)
+outputs/study_sessions/*participants*
+outputs/study_sessions/*names*
+outputs/study_sessions/*mapping*
+docs/consent_signed/
 
 # OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+
+# Windows shortcuts store an absolute target path, so they are machine-specific.
+# annotool.cmd is the portable entry point; setup.ps1 regenerates the shortcut locally.
+*.lnk

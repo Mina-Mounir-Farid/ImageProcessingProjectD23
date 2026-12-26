@@ -1,36 +1,46 @@
-# Annotation Tool — UI Design (Milestone 1 design, implemented in Milestone 2)
+# Annotation Tool - UI Design
 
-Single OpenCV desktop window (`cv2.imshow` + `cv2.setMouseCallback`). No web stack: it runs offline on a CPU, measures time precisely, and offers the manual polygon mode in the same window so timings are comparable.
-Phase 1 shipped the prompting prototype `src/annotool/tool/click_demo.py` (kept). Phase 2 implements the full tool:
-- `src/annotool/tool/annotate.py`: application, task loop, timing
-- `state.py`: per-object prompts, undo and counters; unit-tested without SAM
-- `render.py`: frame composition
-- `session_log.py`: JSONL logs and COCO-results export
+The annotation application uses a **Tkinter desktop window** with a central image canvas
+and a persistent control panel beside it. OpenCV still renders masks, points, boxes, and
+polygon outlines; Tkinter provides the mode chooser, window layout, accessible buttons,
+and keyboard-focusable controls. It runs locally on CPU; no web service is needed.
 
-Phase 2 status bar (3 lines):
-1. annotator, set, object i/N, target category, elapsed seconds
-2. mode, prompt counts, candidate and score, decoder ms, messages
-3. key help
+The start screen offers two choices:
 
-Before the first object, a start screen waits for SPACE.
+- **SAM 2 assisted annotation:** prompt the model with clicks and boxes, then accept or
+  correct the proposed mask.
+- **Manual polygon drawing:** place vertices around the object and accept the filled
+  polygon.
+
+Free-annotation runs opened with `run.ps1 tool` show the chooser. Timed study commands
+specify a mode explicitly and skip the chooser, preserving the counterbalanced schedule.
+The Phase 1 `src/annotool/tool/click_demo.py` remains the earlier OpenCV-only prototype.
+`src/annotool/tool/annotate.py` connects the Tkinter shell to the annotation engine;
+`state.py` owns prompts, masks, undo and counters; `render.py` composes the image frame;
+and `session_log.py` writes resumable JSONL logs and COCO-results exports.
+
+The control panel remains visible next to the image and contains buttons for accept,
+undo, reset, candidate cycling, skip, help, fullscreen, and quit. Buttons can be reached
+with Tab / Shift+Tab and activated with Enter or Space. Image prompts are still placed
+directly on the image with the mouse.
 
 ## 1. Layout
 ```
-+---------------------------------------------------------------+
-|  image (scaled to fit 1600x900, never upscaled)                |
-|   - current mask: blue overlay (alpha 0.45) + contour          |
-|   - positive clicks: green star, negative clicks: red star     |
-|   - box: yellow rectangle; thin live preview while dragging     |
-|   - [Phase 2] target crosshair + category name                 |
-+---------------------------------------------------------------+
-| status: image i/N, id, embed time, +pos -neg, box, cand, score |
-| help line                                                      |
-+---------------------------------------------------------------+
+| Image canvas (resized to fit; original mask coordinates kept) | Control panel           |
+| - proposed mask: blue overlay and contour                     | Current mode / object   |
+| - positive / negative prompts: green / red markers             | Accept / finish         |
+| - box: yellow outline, live preview while dragging             | Undo / reset            |
+| - target crosshair and category                                | Cycle candidates        |
+|                                                                | Skip / help / switch    |
+|                                                                | Fullscreen / save & quit|
 ```
-Prompt coordinates are mapped from display to original pixels (`/ scale`) before calling SAM 2.
+Prompt coordinates are mapped from the resized canvas back to original image pixels before
+calling SAM 2. The image is never altered for scoring or export.
+The side-panel buttons perform the same actions as the keyboard shortcuts and remain
+visible while annotating; use Tab / Shift+Tab to focus them and Enter or Space to activate.
 
 ## 2. Input map
-| Input | Phase 1 prototype | Phase 2 tool — SAM mode | Phase 2 tool — polygon mode |
+| Input | Phase 1 prototype | Current tool — SAM mode | Current tool — polygon mode |
 |---|---|---|---|
 | Left click | positive point | positive point | add vertex |
 | Right click | negative point | negative point | — |
@@ -49,7 +59,7 @@ Prompt coordinates are mapped from display to original pixels (`/ scale`) before
 - `multimask_output=True` only for a single click without a box (an ambiguous prompt). The highest predicted-IoU candidate is shown; `m` cycles the 3 candidates.
 - Phase 3: corrective clicks also pass the previous low-res logits as `mask_input`.
 
-## 4. State machine (Phase 2)
+## 4. State machine
 ```
 LOAD_IMAGE (set_image, untimed) -> SHOW_TARGET (t_shown) -> PROMPTING <-> PROMPTING
       ^                                                         | accept / skip
