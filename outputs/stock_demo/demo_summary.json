@@ -1,0 +1,29 @@
+{
+  "model": "sam2.1_hiera_tiny",
+  "split": "test",
+  "n_images": 350,
+  "n_instances": 828,
+  "model_load_s": 0.94,
+  "embed_s_mean": 2.947,
+  "embed_s_median": 1.835,
+  "decoder_ms_mean_click": 80.3,
+  "decoder_ms_mean_box": 78.4,
+  "miou_click": 0.6004,
+  "miou_box": 0.8281,
+  "miou_click_by_size": {
+    "large": 0.5591,
+    "medium": 0.6416
+  },
+  "miou_box_by_size": {
+    "large": 0.8438,
+    "medium": 0.8125
+  },
+  "machine": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "logical_cpus": 8,
+    "torch": "2.5.1+cpu",
+    "torch_threads": 8,
+    "sam2": "1.0"
+  }
+}

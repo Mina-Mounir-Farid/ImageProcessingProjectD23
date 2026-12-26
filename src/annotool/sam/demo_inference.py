@@ -5,8 +5,12 @@ For every selected instance of the first N images of a split:
   * box prompt    = GT bounding box, single mask
 and record IoU vs ground truth plus embedding / decoder timings.
 
-Usage:  python -m annotool.sam.demo_inference [--split dev] [--n-images 20] [--no-overlays]
-Writes outputs/m1_demo/{demo_results.csv, demo_summary.json, overlays/*.png}
+Usage:  python -m annotool.sam.demo_inference [--split dev] [--n-images 20] [--no-overlays] [--out DIR]
+Writes <out>/{demo_results.csv, demo_summary.json, overlays/*.png}, default out = outputs/m1_demo.
+
+Phase 3 uses the same entry point with `--split test --n-images 350 --no-overlays --out
+outputs/stock_demo` to measure stock SAM 2 inference settings (no previous-logit feedback, no
+prefetch) on the full test split; see docs/stock_demo_comparison.md.
 """
 from __future__ import annotations
 
@@ -15,12 +19,13 @@ import json
 import os
 import platform
 from importlib import metadata
+from pathlib import Path
 
 import pandas as pd
 import torch
 from tqdm import tqdm
 
-from annotool.config import load_config, path_of, set_seed
+from annotool.config import ROOT, load_config, path_of, set_seed
 from annotool.data.coco_io import CocoSubset, bbox_xyxy
 from annotool.eval.metrics import first_click_point, iou, size_bucket
 from annotool.sam.predictor import SamSession
@@ -49,9 +54,12 @@ def make_panel(img, gt, click_xy, click_mask, iou_click, box, box_mask, iou_box,
     return hstack_panels([p_img, p_gt, p_click, p_box])
 
 
-def run(cfg: dict, split: str, n_images: int, model_name: str | None, overlays: bool) -> pd.DataFrame:
+def run(cfg: dict, split: str, n_images: int, model_name: str | None, overlays: bool,
+        out: str | None = None) -> pd.DataFrame:
     set_seed(int(cfg["seed"]))
-    out_dir = path_of(cfg, "outputs") / "m1_demo"
+    out_dir = Path(out) if out else path_of(cfg, "outputs") / "m1_demo"
+    if not out_dir.is_absolute():
+        out_dir = ROOT / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     max_w = int(cfg.get("demo", {}).get("panel_max_width", 480))
 
@@ -140,6 +148,7 @@ def main() -> None:
     ap.add_argument("--n-images", type=int, default=None)
     ap.add_argument("--model", default=None, help="key in cfg['checkpoints']")
     ap.add_argument("--no-overlays", action="store_true")
+    ap.add_argument("--out", default=None, help="output folder (default outputs/m1_demo)")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -148,7 +157,8 @@ def main() -> None:
         split=args.split or demo.get("split", "dev"),
         n_images=args.n_images or int(demo.get("n_images", 20)),
         model_name=args.model,
-        overlays=not args.no_overlays)
+        overlays=not args.no_overlays,
+        out=args.out)
 
 
 if __name__ == "__main__":

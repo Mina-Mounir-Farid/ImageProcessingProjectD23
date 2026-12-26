@@ -1,14 +1,13 @@
 antlr4-python3-runtime==4.9.3
 certifi==2026.11.20
 charset-normalizer==3.5.3
-colorama==0.4.6
 contourpy==1.3.3
 cycler==0.12.1
-filelock==4.2.4
+filelock==4.6.1
 fonttools==4.69.1
 fsspec==2026.9.0
 hydra-core==1.3.2
-idna==3.20
+idna==3.22
 iniconfig==2.3.1
 iopath==0.1.10
 Jinja2==3.1.6
@@ -24,15 +23,15 @@ packaging==26.4
 pandas==2.2.3
 pillow==10.4.0
 pluggy==1.7.0
-portalocker==4.4.2
+portalocker==4.5.0
 pycocotools==2.0.8
-pyparsing==3.3.3
+pyparsing==3.3.4
 pytest==8.3.3
 python-dateutil==4.0.0
 pytz==2026.6
 PyYAML==6.0.2
 requests==2.32.3
-SAM-2 @ https://github.com/facebookresearch/sam2/archive/2b90b9f5ceec907a1c18123530e92e794ad901a4.zip#sha256=fe93082a71a885a427894b1eab76341768781b6b58a298a0717e03862097d137
+SAM-2 @ git+https://github.com/facebookresearch/sam2.git@2b90b9f5ceec907a1c18123530e92e794ad901a4
 scipy==1.13.1
 sympy==1.13.1
 torch==2.5.1+cpu
@@ -40,4 +39,4 @@ torchvision==0.20.1+cpu
 tqdm==4.66.5
 typing_extensions==4.16.0
 tzdata==2026.6
-urllib3==2.8.0
+urllib3==2.8.1

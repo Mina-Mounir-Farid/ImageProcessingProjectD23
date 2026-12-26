@@ -1,0 +1,18 @@
+{
+  "model": "sam2.1_hiera_tiny",
+  "split": "test",
+  "n_images": 350,
+  "n_instances": 828,
+  "load_seconds": 0.969,
+  "embed_mean_s": 0.572591,
+  "embed_median_s": 0.544037,
+  "decoder_mean_ms": 20.5288,
+  "decoder_median_ms": 17.979,
+  "peak_rss_mb": 1196.16,
+  "machine": {
+    "platform": "Linux-6.12.115+-x86_64-with-glibc2.41",
+    "processor": "x86_64",
+    "logical_cpus": 8
+  },
+  "updated": "2026-12-18T22:14:08"
+}

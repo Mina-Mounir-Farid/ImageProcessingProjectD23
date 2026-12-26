@@ -1,7 +1,9 @@
 """Check that the environment, data and checkpoint needed for Phase 1 are in place.
 
-Usage:  python scripts/check_env.py
-Exit code 1 if a required Python package is missing; data/checkpoint gaps are reported as warnings.
+Usage:  python scripts/check_env.py [--allow-missing-data]
+Exit code 1 if a required Python package is missing; data/checkpoint gaps are reported as warnings
+(so the check also passes on a clean git checkout / CI runner without COCO images or checkpoints).
+--allow-missing-data is accepted for explicitness (missing data is always only a warning).
 """
 from __future__ import annotations
 
@@ -37,6 +39,12 @@ def _version(name: str, mod) -> str:
 
 
 def main() -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--allow-missing-data", action="store_true",
+                    help="accepted for CI compatibility; missing data/checkpoints are warnings either way")
+    ap.parse_args()
     print(f"Python   {sys.version.split()[0]}  ({platform.platform()})")
     print(f"CPU      {os.cpu_count()} logical cores, {platform.processor() or platform.machine()}")
     missing = []

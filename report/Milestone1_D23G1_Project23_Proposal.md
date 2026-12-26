@@ -12,7 +12,7 @@ Graduate Team Project
 
 **Team D23 — Group 1**
 
-Mina Mounir Fari Gendi — 2501253
+Mina Mounir Farid Gendi — 2501253
 
 Mohamed Emad ElDein Mahmoud Mohamed Hendy — 2400045
 
@@ -56,7 +56,7 @@ Submission date: 2 November 2026
 
 | **Full Name**                             | **Student ID** | **Role**                                  |
 | ----------------------------------------- | -------------- | ----------------------------------------- |
-| Mina Mounir Fari Gendi                    | 2501253        | Student A — Data & Baseline Lead          |
+| Mina Mounir Farid Gendi                    | 2501253        | Student A — Data & Baseline Lead          |
 | Mohamed Emad ElDein Mahmoud Mohamed Hendy | 2400045        | Student B — Model/Algorithm Lead          |
 | Ahmed Ayman Ahmed Ali Mohamed             | 2400005        | Student C — Evaluation & Integration Lead |
 
