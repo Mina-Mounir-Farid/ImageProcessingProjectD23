@@ -31,7 +31,7 @@ if [ ! -x .venv/bin/python ]; then
   if command -v python3.11 >/dev/null 2>&1; then
     python3.11 -m venv .venv
   elif command -v uv >/dev/null 2>&1; then
-    uv venv --python 3.11 .venv
+    uv venv --seed --python 3.11 .venv
   else
     PYBASE=""
     for c in python3 python; do

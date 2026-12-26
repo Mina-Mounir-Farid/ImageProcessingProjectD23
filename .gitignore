@@ -46,3 +46,6 @@ Thumbs.db
 # Windows shortcuts store an absolute target path, so they are machine-specific.
 # annotool.cmd is the portable entry point; setup.ps1 regenerates the shortcut locally.
 *.lnk
+
+# Local free-annotation session outputs
+outputs/sessions/user_*
