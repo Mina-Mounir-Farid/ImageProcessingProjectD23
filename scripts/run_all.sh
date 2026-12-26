@@ -81,7 +81,7 @@ verify_artifacts() {
   fi
 
   # M3 human study: report progress toward the 3-5 annotator target without ever faking it
-  n_part=$(ls outputs/study_sessions/*.jsonl 2>/dev/null | grep -v practice |
+  n_part=$((ls outputs/study_sessions/*.jsonl 2>/dev/null | grep -v practice || true) |
            xargs -r -n1 basename | cut -d_ -f1 | sort -u | wc -l | tr -d ' ')
   if [ "${n_part:-0}" -ge 3 ]; then
     echo "  [ok]   M3 study: $n_part participants"
